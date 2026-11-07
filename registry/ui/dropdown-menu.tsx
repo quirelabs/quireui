@@ -19,10 +19,7 @@ export function DropdownMenuGroup(props: ComponentProps<typeof Menu.Group>) {
   );
 }
 
-type PositionerProps = Pick<
-  ComponentProps<typeof Menu.Positioner>,
-  "side" | "align" | "sideOffset" | "alignOffset"
->;
+type PositionerProps = Pick<ComponentProps<typeof Menu.Positioner>, "side" | "align" | "sideOffset" | "alignOffset">;
 
 export function DropdownMenuContent({
   className,
@@ -34,13 +31,7 @@ export function DropdownMenuContent({
 }: ComponentProps<typeof Menu.Popup> & PositionerProps) {
   return (
     <Menu.Portal>
-      <Menu.Positioner
-        side={side}
-        align={align}
-        sideOffset={sideOffset}
-        alignOffset={alignOffset}
-        className="z-50"
-      >
+      <Menu.Positioner side={side} align={align} sideOffset={sideOffset} alignOffset={alignOffset} className="z-50">
         <Menu.Popup
           data-slot="dropdown-menu"
           className={cn(
@@ -67,22 +58,11 @@ export function DropdownMenuItem({
   variant?: "default" | "danger";
 }) {
   return (
-    <Menu.Item
-      className={cn(
-        item,
-        variant === "danger" && "text-danger [&_svg]:text-danger",
-        className,
-      )}
-      {...props}
-    />
+    <Menu.Item className={cn(item, variant === "danger" && "text-danger [&_svg]:text-danger", className)} {...props} />
   );
 }
 
-export function DropdownMenuCheckboxItem({
-  className,
-  children,
-  ...props
-}: ComponentProps<typeof Menu.CheckboxItem>) {
+export function DropdownMenuCheckboxItem({ className, children, ...props }: ComponentProps<typeof Menu.CheckboxItem>) {
   return (
     <Menu.CheckboxItem className={cn(item, "pr-8 relative", className)} {...props}>
       {children}
@@ -93,10 +73,28 @@ export function DropdownMenuCheckboxItem({
   );
 }
 
-export function DropdownMenuLabel({
-  className,
-  ...props
-}: ComponentProps<typeof Menu.GroupLabel>) {
+/** A set of items where exactly one is chosen, like a theme. A `DropdownMenuLabel` inside names it. */
+export function DropdownMenuRadioGroup(props: ComponentProps<typeof Menu.RadioGroup>) {
+  return (
+    <InGroupContext value={true}>
+      <Menu.RadioGroup {...props} />
+    </InGroupContext>
+  );
+}
+
+/** One choice in a `DropdownMenuRadioGroup`, marked with a check when chosen. */
+export function DropdownMenuRadioItem({ className, children, ...props }: ComponentProps<typeof Menu.RadioItem>) {
+  return (
+    <Menu.RadioItem className={cn(item, "relative pr-8", className)} {...props}>
+      {children}
+      <Menu.RadioItemIndicator className="absolute right-2 flex">
+        <CheckIcon weight="bold" />
+      </Menu.RadioItemIndicator>
+    </Menu.RadioItem>
+  );
+}
+
+export function DropdownMenuLabel({ className, ...props }: ComponentProps<typeof Menu.GroupLabel>) {
   const classes = cn("px-2 pt-1.5 pb-1 text-xs font-medium text-fg-subtle", className);
   // Inside a group it labels the group for screen readers; outside one it is a plain caption.
   if (use(InGroupContext)) return <Menu.GroupLabel className={classes} {...props} />;
@@ -104,18 +102,10 @@ export function DropdownMenuLabel({
   return <div className={classes} {...(rest as ComponentProps<"div">)} />;
 }
 
-export function DropdownMenuSeparator({
-  className,
-  ...props
-}: ComponentProps<typeof Menu.Separator>) {
+export function DropdownMenuSeparator({ className, ...props }: ComponentProps<typeof Menu.Separator>) {
   return <Menu.Separator className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />;
 }
 
 export function DropdownMenuShortcut({ className, ...props }: ComponentProps<"kbd">) {
-  return (
-    <kbd
-      className={cn("ml-auto pl-4 font-sans text-xs tracking-wide text-fg-subtle", className)}
-      {...props}
-    />
-  );
+  return <kbd className={cn("ml-auto pl-4 font-sans text-xs tracking-wide text-fg-subtle", className)} {...props} />;
 }

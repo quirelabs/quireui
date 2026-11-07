@@ -421,12 +421,20 @@ export function Sidebar({ className, children, ...props }: SidebarProps) {
         }
       }}
       onPointerLeave={() => clearTimeout(timer.current)}
+      // A click on the rail opens it at once, so a menu opened by that click is placed against the open panel.
+      onPointerDown={(event) => {
+        if (!canPeek || peek || event.pointerType === "touch") return;
+        clearTimeout(timer.current);
+        setPeek("hover");
+      }}
       onFocus={(event) => {
         if (canPeek && !peek && event.target.matches(":focus-visible")) setPeek("hover");
       }}
       onBlur={(event) => {
         const next = event.relatedTarget;
         if (!peek || event.currentTarget.contains(next)) return;
+        // A menu opened from here takes focus into its popup, which is outside; stay open for it.
+        if (event.currentTarget.querySelector("[data-popup-open]")) return;
         if (!(next instanceof Element && next.closest("[data-slot=sidebar-trigger]"))) setPeek(false);
       }}
       className={cn(
@@ -508,7 +516,8 @@ export function SidebarTrigger({ children, onClick, ...props }: SidebarTriggerPr
 
 /**
  * The top of the panel, for a logo or a workspace switcher. Stays in place while the content scrolls.
- * Mark text with `data-sidebar-label`, and it fades on the rail the way an item's does.
+ * Mark text with `data-sidebar-label` and it fades on the rail the way an item's does; mark a row with
+ * `data-sidebar-row` and it shrinks to a square there, like an item.
  */
 export function SidebarHeader({ className, ...props }: ComponentProps<"div">) {
   return <div data-slot="sidebar-header" className={cn("flex shrink-0 flex-col gap-2 p-2", className)} {...props} />;

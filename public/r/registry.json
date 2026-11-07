@@ -809,6 +809,42 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "app-shell",
+      "type": "registry:block",
+      "title": "App shell",
+      "description": "The frame an app lives in: a sidebar that rests on a rail, breadcrumbs that switch projects, notifications, an account menu with the theme, and a command palette on Cmd+K.",
+      "dependencies": [
+        "@phosphor-icons/react"
+      ],
+      "registryDependencies": [
+        "@quireui/avatar",
+        "@quireui/badge",
+        "@quireui/breadcrumb",
+        "@quireui/button",
+        "@quireui/command",
+        "@quireui/dropdown-menu",
+        "@quireui/kbd",
+        "@quireui/popover",
+        "@quireui/progress",
+        "@quireui/sidebar",
+        "@quireui/table",
+        "@quireui/foundation",
+        "@quireui/utils"
+      ],
+      "files": [
+        {
+          "path": "registry/blocks/app-shell/app-shell.tsx",
+          "type": "registry:component",
+          "target": "components/app-shell/app-shell.tsx"
+        },
+        {
+          "path": "registry/blocks/app-shell/data.ts",
+          "type": "registry:component",
+          "target": "components/app-shell/data.ts"
+        }
+      ]
     }
   ]
 }

@@ -2,14 +2,9 @@
 
 import { useRender } from "@base-ui/react/use-render";
 import { CaretUpDownIcon, CheckIcon, DotsThreeIcon } from "@phosphor-icons/react/ssr";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { cn } from "@/registry/lib/cn";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/registry/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/registry/ui/dropdown-menu";
 
 /** Where you are, and the way back up. Separators come between items on their own. */
 export function Breadcrumb({ className, children, ...props }: ComponentProps<"nav">) {
@@ -72,6 +67,16 @@ export function BreadcrumbPage({ className, children, ...props }: ComponentProps
 
 type Level = { label: ReactNode; href: string };
 
+export type SwitcherItem = {
+  value: string;
+  label: ReactNode;
+  icon?: ReactNode;
+  href?: string;
+  /** Your router's link, like `<Link href="/projects/atlas" />`, so switching is not a full page load. */
+  render?: ReactElement;
+  onSelect?: () => void;
+};
+
 /**
  * The middle of a deep path, folded into "…". It opens a menu of the levels it hides, so a long
  * path stays on one line without losing the way back.
@@ -120,8 +125,8 @@ export function BreadcrumbSwitcher({
   label: ReactNode;
   /** Something before the name, like a logo or an avatar. */
   icon?: ReactNode;
-  /** The levels you can switch to, this one included. */
-  items: (Level & { value: string; icon?: ReactNode })[];
+  /** The levels you can switch to, this one included. Give each an `href`, a `render` for your router's link, or an `onSelect`. */
+  items: SwitcherItem[];
   /** The `value` of the current level, marked with a check in the menu. */
   current: string;
   className?: string;
@@ -136,7 +141,12 @@ export function BreadcrumbSwitcher({
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           {items.map((level) => (
-            <DropdownMenuItem key={level.value} render={<a href={level.href} />}>
+            <DropdownMenuItem
+              key={level.value}
+              // biome-ignore lint/a11y/useAnchorContent: the menu item fills the link with the level's name
+              render={level.render ?? (level.href ? <a href={level.href} /> : undefined)}
+              onClick={level.onSelect}
+            >
               {level.icon}
               <span className="flex-1 truncate">{level.label}</span>
               {level.value === current && <CheckIcon className="text-fg!" />}
