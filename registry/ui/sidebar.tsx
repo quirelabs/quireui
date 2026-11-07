@@ -31,7 +31,9 @@ const PEEK_DELAY = 200; // long enough that crossing the rail on the way to the 
 const MIN_WIDTH = 192;
 const MAX_WIDTH = 384;
 const RESIZE_STEP = 16;
+const COLLAPSE_PULL = 48; // how far past the minimum a drag has to go, so stopping at the minimum never collapses it
 const PHONE = "(max-width: 47.9375rem)"; // below md, the same line the aside hides at
+const TABLET = "(min-width: 48rem) and (max-width: 63.9375rem)"; // md to lg
 
 // The rail: collapsed, and not opened by a peek. Written out here, because Tailwind only sees whole class names.
 const onRail = cn(
@@ -53,20 +55,24 @@ export type SidebarLabels = {
 const defaultLabels: SidebarLabels = { toggle: "Toggle sidebar", resize: "Resize sidebar", title: "Navigation" };
 
 type CollapseMode = "icon" | "offcanvas" | "none";
+// `hover` follows the pointer; `held` came from the trigger, and waits for a click elsewhere.
+type Peek = false | "hover" | "held";
 
 type SidebarContextValue = {
   collapsed: boolean;
   setCollapsed: (collapsed: boolean) => void;
   toggle: () => void;
+  /** Whether the navigation is showing, however it got there. */
+  open: boolean;
   mobile: boolean;
   openMobile: boolean;
   setOpenMobile: (open: boolean) => void;
-  peek: boolean;
-  setPeek: (peek: boolean) => void;
+  peek: Peek;
+  setPeek: (peek: Peek) => void;
   collapsible: CollapseMode;
   resizable: boolean;
   width: number | undefined;
-  setWidth: (width: number, save?: boolean) => void;
+  setWidth: (width: number | null, save?: boolean) => void;
   labels: SidebarLabels;
   rootRef: RefObject<HTMLDivElement | null>;
   insetRef: RefObject<HTMLElement | null>;
@@ -82,11 +88,13 @@ export function useSidebar() {
 }
 
 const subscribeNothing = () => () => {};
-const subscribePhone = (change: () => void) => {
-  const query = window.matchMedia(PHONE);
+const subscribeTo = (media: string) => (change: () => void) => {
+  const query = window.matchMedia(media);
   query.addEventListener("change", change);
   return () => query.removeEventListener("change", change);
 };
+const subscribePhone = subscribeTo(PHONE);
+const subscribeTablet = subscribeTo(TABLET);
 
 const read = (key: string) => {
   try {
@@ -97,8 +105,13 @@ const read = (key: string) => {
 };
 
 // Runs while the page is parsed, so a reload paints the saved state rather than flashing the default.
-const restore = (key: string) =>
-  `(function(){try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(key).replace(/</g, "\\u003c")})||"{}"),e=document.currentScript.parentElement;if(s.collapsed!==undefined){if(s.collapsed)e.setAttribute("data-collapsed","");else e.removeAttribute("data-collapsed")}if(s.width)e.style.setProperty("--qui-sidebar-width",s.width+"px")}catch(_){}})()`;
+const restore = (key: string | undefined, resting: boolean) => {
+  const saved = key
+    ? `try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(key).replace(/</g, "\\u003c")})||"{}");if(s.collapsed!==undefined){if(s.collapsed)e.setAttribute("data-collapsed","");else e.removeAttribute("data-collapsed")}if(s.width)e.style.setProperty("--qui-sidebar-width",s.width+"px")}catch(_){}`
+    : "";
+  const rail = resting ? `if(matchMedia(${JSON.stringify(TABLET)}).matches)e.setAttribute("data-collapsed","");` : "";
+  return `(function(){var e=document.currentScript.parentElement;${saved}${rail}})()`;
+};
 
 export type SidebarProviderProps = ComponentProps<"div"> & {
   /** Whether it is collapsed, when you control it. */
@@ -111,9 +124,11 @@ export type SidebarProviderProps = ComponentProps<"div"> & {
   storageKey?: string;
   /** Collapses to a rail of `icon`s, slides away with `offcanvas`, or stays open with `none`. Defaults to icon. */
   collapsible?: CollapseMode;
-  /** `sidebar` sits flush against the page; `inset` sets the page on a card beside it. Defaults to sidebar. */
-  variant?: "sidebar" | "inset";
-  /** Lets the edge be dragged, or moved with the arrow keys, to change the width. Defaults to true. */
+  /** `sidebar` sits flush against the page; `inset` sets the page on a card beside it; `floating` sets the sidebar on a card. Defaults to sidebar. */
+  variant?: "sidebar" | "inset" | "floating";
+  /** With `collapsible="icon"`, rests on the rail between 768 and 1024 pixels wide, and the trigger opens it over the page. Defaults to true. */
+  autoRail?: boolean;
+  /** Lets the edge be dragged, or moved with the arrow keys, to change the width. Dragging well past the minimum collapses it. Defaults to true. */
   resizable?: boolean;
   /** The keys that toggle it, or `false` for none. Defaults to `mod+b`. */
   shortcut?: string | false;
@@ -135,6 +150,7 @@ export function SidebarProvider({
   storageKey,
   collapsible = "icon",
   variant = "sidebar",
+  autoRail = true,
   resizable = true,
   shortcut = "mod+b",
   nonce,
@@ -148,12 +164,17 @@ export function SidebarProvider({
   const [own, setOwn] = useState(defaultCollapsed);
   const [width, setOwnWidth] = useState<number>();
   const [openMobile, setOpenMobile] = useState(false);
-  const [peek, setPeek] = useState(false);
+  const [peek, setPeek] = useState<Peek>(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const insetRef = useRef<HTMLElement>(null);
   const mobile = useSyncExternalStore(
     subscribePhone,
     () => window.matchMedia(PHONE).matches,
+    () => false,
+  );
+  const tablet = useSyncExternalStore(
+    subscribeTablet,
+    () => window.matchMedia(TABLET).matches,
     () => false,
   );
   // Only while hydrating: React does not run a script it creates on the client, and warns about it.
@@ -162,7 +183,10 @@ export function SidebarProvider({
     () => false,
     () => true,
   );
-  const collapsed = collapsible !== "none" && (controlled ?? own);
+  const canRest = autoRail && collapsible === "icon";
+  const resting = canRest && tablet;
+  const collapsed = resting || (collapsible !== "none" && (controlled ?? own));
+  const open = mobile ? openMobile : resting ? Boolean(peek) : !collapsed;
 
   useLayoutEffect(() => {
     if (!storageKey) return;
@@ -196,11 +220,13 @@ export function SidebarProvider({
 
   const toggle = () => {
     if (mobile) setOpenMobile(!openMobile);
+    // The tablet rail is the screen's choice, not the user's, so opening it saves nothing.
+    else if (resting) setPeek(peek ? false : "held");
     else if (collapsible !== "none") setCollapsed(!collapsed);
   };
 
-  const setWidth = (next: number, keep = true) => {
-    const clamped = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(next)));
+  const setWidth = (next: number | null, keep = true) => {
+    const clamped = next === null ? undefined : Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(next)));
     setOwnWidth(clamped);
     if (keep) save({ width: clamped });
   };
@@ -227,6 +253,7 @@ export function SidebarProvider({
         collapsed,
         setCollapsed,
         toggle,
+        open,
         mobile,
         openMobile,
         setOpenMobile,
@@ -257,15 +284,16 @@ export function SidebarProvider({
           "[--sidebar-column:var(--qui-sidebar-width)] [--sidebar-panel:var(--sidebar-column)]",
           "data-collapsed:[--sidebar-column:var(--qui-sidebar-rail)] data-collapsed:data-[collapsible=offcanvas]:[--sidebar-column:0px]",
           "data-peek:[--sidebar-panel:var(--qui-sidebar-width)]",
+          "[--sidebar-gap:0px] data-[variant=floating]:[--sidebar-gap:0.5rem] data-collapsed:data-[collapsible=offcanvas]:[--sidebar-gap:0px]",
           "data-[variant=inset]:bg-surface-muted",
           onRail,
           className,
         )}
         {...props}
       >
-        {hydrating && storageKey && (
+        {hydrating && (storageKey || canRest) && (
           // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed script, with the key escaped
-          <script nonce={nonce} dangerouslySetInnerHTML={{ __html: restore(storageKey) }} />
+          <script nonce={nonce} dangerouslySetInnerHTML={{ __html: restore(storageKey, canRest) }} />
         )}
         {children}
       </div>
@@ -274,8 +302,9 @@ export function SidebarProvider({
 }
 
 function ResizeEdge() {
-  const { width, setWidth, labels, rootRef } = useSidebar();
-  const current = () => width ?? rootRef.current?.querySelector("[data-sidebar-surface]")?.clientWidth ?? 240;
+  const { width, setWidth, setCollapsed, collapsible, labels, rootRef } = useSidebar();
+  const current = () =>
+    width ?? rootRef.current?.querySelector<HTMLElement>("[data-sidebar-surface]")?.offsetWidth ?? 240;
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -288,7 +317,14 @@ function ResizeEdge() {
       handle.removeEventListener("pointermove", onMove);
       handle.removeEventListener("pointerup", onUp);
       handle.removeEventListener("pointercancel", onUp);
-      setWidth(start + up.clientX - startX);
+      const end = start + up.clientX - startX;
+      if (collapsible !== "none" && end < MIN_WIDTH - COLLAPSE_PULL) {
+        // The width it had comes back when it reopens.
+        setWidth(width ?? null, false);
+        setCollapsed(true);
+      } else if (up.clientX !== startX) {
+        setWidth(end);
+      }
     };
     handle.addEventListener("pointermove", onMove);
     handle.addEventListener("pointerup", onUp);
@@ -300,6 +336,9 @@ function ResizeEdge() {
     if (step) {
       event.preventDefault();
       setWidth(current() + step);
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setWidth(null);
     }
   };
 
@@ -316,9 +355,10 @@ function ResizeEdge() {
       aria-valuemax={MAX_WIDTH}
       aria-valuenow={width ?? 240}
       onPointerDown={onPointerDown}
+      onDoubleClick={() => setWidth(null)}
       onKeyDown={onKeyDown}
       className={cn(
-        "focus-ring absolute inset-y-0 z-10 w-2 -translate-x-1/2 cursor-col-resize touch-none left-(--qui-sidebar-width)",
+        "focus-ring absolute inset-y-0 left-[calc(var(--qui-sidebar-width)+var(--sidebar-gap))] z-10 w-2 -translate-x-1/2 cursor-col-resize touch-none",
         "after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 hover:after:bg-border-strong",
       )}
     />
@@ -339,13 +379,23 @@ export function Sidebar({ className, children, ...props }: SidebarProps) {
   // Pointer leave cannot tell a menu opened from here apart from leaving, so ask where the pointer is.
   useEffect(() => {
     if (!peek) return;
-    const onMove = (event: PointerEvent) => {
+    const onOutside = (event: Event) => {
       const aside = asideRef.current;
-      if (!aside || aside.contains(event.target as Node) || aside.querySelector("[data-popup-open]")) return;
+      const target = event.target;
+      if (!aside || !(target instanceof Element) || aside.contains(target)) return;
+      if (aside.querySelector("[data-popup-open]") || target.closest("[data-slot=sidebar-trigger]")) return;
       setPeek(false);
     };
-    document.addEventListener("pointermove", onMove);
-    return () => document.removeEventListener("pointermove", onMove);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPeek(false);
+    };
+    const leaving = peek === "held" ? "pointerdown" : "pointermove";
+    document.addEventListener(leaving, onOutside);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener(leaving, onOutside);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [peek, setPeek]);
 
   if (mobile) {
@@ -366,31 +416,49 @@ export function Sidebar({ className, children, ...props }: SidebarProps) {
       ref={asideRef}
       data-slot="sidebar"
       onPointerEnter={(event) => {
-        if (canPeek && event.pointerType !== "touch") timer.current = setTimeout(() => setPeek(true), PEEK_DELAY);
+        if (canPeek && !peek && event.pointerType !== "touch") {
+          timer.current = setTimeout(() => setPeek("hover"), PEEK_DELAY);
+        }
       }}
       onPointerLeave={() => clearTimeout(timer.current)}
       onFocus={(event) => {
-        if (canPeek && event.target.matches(":focus-visible")) setPeek(true);
+        if (canPeek && !peek && event.target.matches(":focus-visible")) setPeek("hover");
       }}
       onBlur={(event) => {
-        if (peek && !event.currentTarget.contains(event.relatedTarget)) setPeek(false);
+        const next = event.relatedTarget;
+        if (!peek || event.currentTarget.contains(next)) return;
+        if (!(next instanceof Element && next.closest("[data-slot=sidebar-trigger]"))) setPeek(false);
       }}
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && peek) setPeek(false);
-      }}
-      className={cn("sticky top-0 z-30 h-dvh max-h-full w-(--sidebar-column) shrink-0 max-md:hidden", className)}
+      className={cn(
+        "sticky top-0 z-30 h-dvh max-h-full w-[calc(var(--sidebar-column)+var(--sidebar-gap)*2)] shrink-0 max-md:hidden",
+        className,
+      )}
       {...props}
     >
       {/* Slides out of the way instead of narrowing, so the collapse moves only with translate. */}
       <div
-        data-sidebar-surface
         className={cn(
-          "motion-reorder absolute inset-y-0 left-0 w-(--qui-sidebar-width) translate-x-[calc(var(--sidebar-panel)-var(--qui-sidebar-width))] border-r border-border bg-surface-muted",
-          "in-data-[variant=inset]:border-transparent in-data-peek:border-border in-data-peek:shadow-float",
+          "pointer-events-none absolute inset-y-0 left-(--sidebar-gap) w-(--qui-sidebar-width)",
+          // Clips the card's left side as it slides, so the rail keeps a rounded left edge.
+          "in-data-[variant=floating]:inset-y-2 in-data-[variant=floating]:overflow-hidden in-data-[variant=floating]:rounded-l-float",
         )}
+      >
+        <div
+          data-sidebar-surface
+          className={cn(
+            "motion-reorder absolute inset-0 translate-x-[calc(var(--sidebar-panel)-var(--qui-sidebar-width))] border-r border-border bg-surface-muted",
+            "in-data-[variant=inset]:border-transparent in-data-peek:border-border in-data-peek:shadow-float",
+            "in-data-[variant=floating]:rounded-float in-data-[variant=floating]:border",
+          )}
+        />
+      </div>
+      {/* The card's left edge, which stays when the rest of it slides. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-2 left-2 hidden w-3 rounded-l-float border-y border-l border-border in-data-[variant=floating]:block"
       />
       {/* The content stays put, so the icons never move, and this clips it to the panel. */}
-      <div className="relative h-full w-(--sidebar-panel) overflow-hidden">
+      <div className="relative ml-(--sidebar-gap) h-full w-(--sidebar-panel) overflow-hidden in-data-[variant=floating]:py-2">
         <div className="flex h-full w-(--qui-sidebar-width) flex-col">{children}</div>
       </div>
       {resizable && !collapsed && <ResizeEdge />}
@@ -419,14 +487,14 @@ export type SidebarTriggerProps = ComponentProps<typeof Button>;
 
 /** Opens and closes the sidebar, and the sheet on phones. */
 export function SidebarTrigger({ children, onClick, ...props }: SidebarTriggerProps) {
-  const { toggle, labels, collapsed, mobile, openMobile } = useSidebar();
+  const { toggle, labels, open } = useSidebar();
   return (
     <Button
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon"
       aria-label={labels.toggle}
-      aria-expanded={mobile ? openMobile : !collapsed}
+      aria-expanded={open}
       onClick={(event) => {
         onClick?.(event);
         toggle();
@@ -529,7 +597,7 @@ export function SidebarItem({
   onClick,
   ...props
 }: SidebarItemProps) {
-  const { mobile, setOpenMobile } = useSidebar();
+  const { mobile, setOpenMobile, peek, setPeek } = useSidebar();
   const element = useRender({
     render,
     defaultTagName: "a",
@@ -543,6 +611,7 @@ export function SidebarItem({
         onClick?.(event);
         // On a phone the sheet covers the page you just asked for.
         if (mobile) setOpenMobile(false);
+        if (peek === "held") setPeek(false);
       },
       children: (
         <>
