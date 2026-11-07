@@ -5,12 +5,63 @@ import type { ComponentProps } from "react";
 import { cn } from "@/registry/lib/cn";
 
 // Fades grow with the hidden amount, up to this size, so a barely-scrolled edge fades barely.
-const FADE = "24px";
+const fadeOf = (size: string, axis: "x" | "y") =>
+  `linear-gradient(to ${axis === "y" ? "bottom" : "right"}, transparent 0, #000 min(${size}, var(--scroll-area-overflow-${axis}-start, 0px)), #000 calc(100% - min(${size}, var(--scroll-area-overflow-${axis}-end, 0px))), transparent 100%)`;
 
 const fades = {
-  vertical: `linear-gradient(to bottom, transparent 0, #000 min(${FADE}, var(--scroll-area-overflow-y-start, 0px)), #000 calc(100% - min(${FADE}, var(--scroll-area-overflow-y-end, 0px))), transparent 100%)`,
-  horizontal: `linear-gradient(to right, transparent 0, #000 min(${FADE}, var(--scroll-area-overflow-x-start, 0px)), #000 calc(100% - min(${FADE}, var(--scroll-area-overflow-x-end, 0px))), transparent 100%)`,
+  vertical: fadeOf("24px", "y"),
+  horizontal: fadeOf("24px", "x"),
+  // The glass edge is taller, so the frosted band has room to read.
+  glass: fadeOf("40px", "y"),
 };
+
+// A frosted band: blur that deepens toward the edge in steps, each layer a band of its own, so it
+// reads as one smooth progressive blur rather than a hard line. A faint tint of the surface on top.
+const BLURS = [0.5, 1, 2, 4, 8];
+const STEP = 100 / (BLURS.length + 1);
+const bands = BLURS.map((blur, i) => {
+  const last = i === BLURS.length - 1;
+  const mask = `linear-gradient(to var(--glass-edge), transparent ${i * STEP}%, #000 ${(i + 1) * STEP}%${last ? "" : `, #000 ${(i + 2) * STEP}%, transparent ${(i + 3) * STEP}%`})`;
+  return {
+    blur,
+    style: {
+      backdropFilter: `blur(${blur}px)`,
+      WebkitBackdropFilter: `blur(${blur}px)`,
+      maskImage: mask,
+      WebkitMaskImage: mask,
+    },
+  };
+});
+
+function Glass({ edge }: { edge: "top" | "bottom" }) {
+  // Each layer fades on its own: a fading parent would hide the page from the blur until it settled.
+  const shown = cn(
+    "motion-fade absolute inset-0 opacity-0",
+    edge === "top"
+      ? "group-data-[overflow-y-start]/scroll-area:opacity-100"
+      : "group-data-[overflow-y-end]/scroll-area:opacity-100",
+  );
+  return (
+    <span
+      aria-hidden
+      data-slot="scroll-area-glass"
+      className={cn(
+        "pointer-events-none absolute inset-x-0 z-[1] h-10",
+        edge === "top" ? "top-0 [--glass-edge:top]" : "bottom-0 [--glass-edge:bottom]",
+      )}
+    >
+      {bands.map((band) => (
+        <span key={band.blur} className={shown} style={band.style} />
+      ))}
+      <span
+        className={cn(
+          shown,
+          "bg-[linear-gradient(to_var(--glass-edge),transparent,color-mix(in_oklab,var(--qui-surface)_55%,transparent))]",
+        )}
+      />
+    </span>
+  );
+}
 
 /**
  * Native scrolling (wheel, touch, keyboard, momentum) with a slim overlay scrollbar that
@@ -31,14 +82,22 @@ export function ScrollArea({
   contentClassName?: string;
   /** Which ways it scrolls, and so which scroll bars it shows. Defaults to vertical. */
   orientation?: "vertical" | "horizontal" | "both";
-  /** Fade edges that have more content. */
-  fade?: boolean;
+  /**
+   * Fade edges that have more content. `"glass"` frosts the top and bottom edges too, for a short
+   * list inside a card where a soft fade alone is easy to miss.
+   */
+  fade?: boolean | "glass";
 }) {
-  const mask = fade ? fades[orientation === "horizontal" ? "horizontal" : "vertical"] : undefined;
+  const frosted = fade === "glass" && orientation !== "horizontal";
+  const mask = frosted
+    ? fades.glass
+    : fade
+      ? fades[orientation === "horizontal" ? "horizontal" : "vertical"]
+      : undefined;
   return (
     <BaseScrollArea.Root
       data-slot="scroll-area"
-      className={cn("relative flex min-h-0 flex-col overflow-hidden", className)}
+      className={cn("group/scroll-area relative flex min-h-0 flex-col overflow-hidden", className)}
       {...props}
     >
       <BaseScrollArea.Viewport
@@ -48,8 +107,20 @@ export function ScrollArea({
           viewportClassName,
         )}
       >
-        <BaseScrollArea.Content className={contentClassName}>{children}</BaseScrollArea.Content>
+        <BaseScrollArea.Content
+          // Base UI sizes content to its widest line; a vertical area keeps it to its own width, so text can truncate.
+          style={orientation === "vertical" ? { minWidth: 0 } : undefined}
+          className={contentClassName}
+        >
+          {children}
+        </BaseScrollArea.Content>
       </BaseScrollArea.Viewport>
+      {frosted && (
+        <>
+          <Glass edge="top" />
+          <Glass edge="bottom" />
+        </>
+      )}
       {orientation !== "horizontal" && <Scrollbar orientation="vertical" />}
       {orientation !== "vertical" && <Scrollbar orientation="horizontal" />}
       {orientation === "both" && <BaseScrollArea.Corner />}

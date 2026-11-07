@@ -184,6 +184,43 @@ export type SidebarProviderProps = ComponentProps<"div"> & {
 };
 
 /**
+ * Slides the page from where it was. A page that scrolls itself slides its content, not its box, so
+ * its scroll bar stays at the window's edge. An inset page is a card, so it slides whole.
+ */
+function glide(inset: HTMLElement, by: number, whole: boolean) {
+  if (!by) return;
+  const style = getComputedStyle(inset);
+  const scrolls = !whole && /auto|scroll/.test(style.overflowY) && inset.scrollHeight > inset.clientHeight;
+  if (!scrolls) {
+    inset.dataset.flip = "";
+    inset.style.translate = `${by}px 0`;
+    inset.getBoundingClientRect();
+    delete inset.dataset.flip;
+    inset.style.translate = "";
+    return;
+  }
+  // The inset's own motion-reorder timing, so the keyboard and reduced motion still skip the slide.
+  const ms = Number.parseFloat(style.transitionDuration) * (style.transitionDuration.endsWith("ms") ? 1 : 1000);
+  if (!ms) return;
+  const parts = [...inset.children].filter((child): child is HTMLElement => child instanceof HTMLElement);
+  // Slid content would overflow sideways for a moment and flash a horizontal scroll bar.
+  inset.style.overflowX = "hidden";
+  for (const part of parts) {
+    part.style.transition = "none";
+    part.style.translate = `${by}px 0`;
+  }
+  inset.getBoundingClientRect();
+  for (const part of parts) {
+    part.style.transition = `translate ${ms}ms ${style.transitionTimingFunction}`;
+    part.style.translate = "";
+  }
+  setTimeout(() => {
+    inset.style.overflowX = "";
+    for (const part of parts) part.style.transition = "";
+  }, ms + 50);
+}
+
+/**
  * Holds the state and lays out the sidebar and the page. Wrap both in it.
  * @cssvar --qui-sidebar-width Its open width. Defaults to 15rem.
  * @cssvar --qui-sidebar-rail The width of the collapsed rail.
@@ -273,13 +310,7 @@ export function SidebarProvider({
     onCollapsedChange?.(next);
     save({ collapsed: next });
     // The page's width changes at once and only its position glides, so nothing animates width.
-    if (inset && before !== undefined) {
-      inset.dataset.flip = "";
-      inset.style.translate = `${before - inset.getBoundingClientRect().left}px 0`;
-      inset.getBoundingClientRect();
-      delete inset.dataset.flip;
-      inset.style.translate = "";
-    }
+    if (inset && before !== undefined) glide(inset, before - inset.getBoundingClientRect().left, variant === "inset");
   };
 
   const toggle = () => {
