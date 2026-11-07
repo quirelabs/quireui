@@ -6,6 +6,7 @@ import {
   ChartLineIcon,
   FolderIcon,
   GearSixIcon,
+  InfoIcon,
   MagnifyingGlassIcon,
   MonitorIcon,
   MoonIcon,
@@ -18,7 +19,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { type ReactNode, useState } from "react";
 import { cn } from "@/registry/lib/cn";
-import { Avatar } from "@/registry/ui/avatar";
+import { Avatar, AvatarGroup } from "@/registry/ui/avatar";
 import { Badge } from "@/registry/ui/badge";
 import {
   Breadcrumb,
@@ -50,6 +51,10 @@ import {
   SidebarHeader,
   SidebarInset,
   SidebarItem,
+  SidebarPanel,
+  SidebarPanelContent,
+  SidebarPanelHeader,
+  SidebarPanelTrigger,
   SidebarProvider,
   SidebarTrigger,
   useSidebar,
@@ -266,6 +271,39 @@ function ProjectPage({ project }: { project: Project }) {
   );
 }
 
+function Details({ project }: { project: Project }) {
+  const list = tasks[project.value] ?? [];
+  const people = [...new Set(list.map((task) => task.assignee))];
+  const done = list.filter((task) => task.status === "Done").length;
+  return (
+    <dl className="grid grid-cols-[5.5rem_1fr] items-center gap-x-3 gap-y-4 text-(length:--qui-text)">
+      <dt className="text-fg-muted">Lead</dt>
+      <dd className="flex items-center gap-2">
+        <Avatar name={project.lead} size="xs" />
+        {project.lead}
+      </dd>
+      <dt className="text-fg-muted">Due</dt>
+      <dd className="nums">{project.due}</dd>
+      <dt className="text-fg-muted">Progress</dt>
+      <dd>
+        <Progress value={project.progress} size="sm" aria-label={`${project.label} progress`} />
+      </dd>
+      <dt className="text-fg-muted">Tasks</dt>
+      <dd className="nums">
+        {done} of {list.length} done
+      </dd>
+      <dt className="text-fg-muted">People</dt>
+      <dd>
+        <AvatarGroup size="xs">
+          {people.map((name) => (
+            <Avatar key={name} name={name} />
+          ))}
+        </AvatarGroup>
+      </dd>
+    </dl>
+  );
+}
+
 function Placeholder({ title }: { title: string }) {
   return (
     <div className="grid min-h-64 place-items-center rounded-float border border-dashed border-border p-8 text-center text-(length:--qui-text) text-fg-muted">
@@ -286,7 +324,7 @@ function Palette({
   go: (page: Page) => void;
   onTheme: (theme: Theme) => void;
 }) {
-  const { toggle } = useSidebar();
+  const { toggle, togglePanel } = useSidebar();
   const groups: CommandGroup[] = [
     {
       heading: "Go to",
@@ -311,6 +349,7 @@ function Palette({
       items: [
         { value: "new-project", label: "New project", icon: <PlusIcon />, onSelect: () => go("projects") },
         { value: "sidebar", label: "Toggle sidebar", icon: <ChartLineIcon />, shortcut: "mod+b", onSelect: toggle },
+        { value: "details", label: "Toggle details", icon: <InfoIcon />, shortcut: "mod+i", onSelect: togglePanel },
         {
           value: "light",
           label: "Light theme",
@@ -361,6 +400,7 @@ export function AppShellBlock({ className }: { className?: string }) {
     <SidebarProvider
       data-slot="app-shell-block"
       storageKey="app-shell"
+      panelShortcut="mod+i"
       // The page scrolls inside the shell, so the top bar and sidebar stay put. Drop h-dvh and
       // overflow-y-auto below to let the window scroll instead.
       className={cn("h-dvh min-h-0", className)}
@@ -471,6 +511,7 @@ export function AppShellBlock({ className }: { className?: string }) {
           >
             <MagnifyingGlassIcon />
           </Button>
+          {project && <SidebarPanelTrigger aria-label="Project details" />}
           <Notifications
             notices={notices}
             onRead={() => setNotices((before) => before.map((notice) => ({ ...notice, unread: false })))}
@@ -495,6 +536,14 @@ export function AppShellBlock({ className }: { className?: string }) {
           )}
         </div>
       </SidebarInset>
+      {project && (
+        <SidebarPanel label="Project details">
+          <SidebarPanelHeader>{project.label}</SidebarPanelHeader>
+          <SidebarPanelContent>
+            <Details project={project} />
+          </SidebarPanelContent>
+        </SidebarPanel>
+      )}
       <Palette open={palette} onOpenChange={setPalette} go={setPage} onTheme={changeTheme} />
     </SidebarProvider>
   );

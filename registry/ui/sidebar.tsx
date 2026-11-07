@@ -2,7 +2,7 @@
 
 import { Collapsible } from "@base-ui/react/collapsible";
 import { useRender } from "@base-ui/react/use-render";
-import { CaretRightIcon, SidebarSimpleIcon } from "@phosphor-icons/react/ssr";
+import { CaretRightIcon, SidebarSimpleIcon, XIcon } from "@phosphor-icons/react/ssr";
 import {
   type ComponentProps,
   type CSSProperties,
@@ -34,6 +34,9 @@ const RESIZE_STEP = 16;
 const COLLAPSE_PULL = 48; // how far past the minimum a drag has to go, so stopping at the minimum never collapses it
 const PHONE = "(max-width: 47.9375rem)"; // below md, the same line the aside hides at
 const TABLET = "(min-width: 48rem) and (max-width: 63.9375rem)"; // md to lg
+const WIDE = "(min-width: 64rem)"; // lg: room for a panel beside the page; below it the panel is a sheet
+const PANEL_MIN = 256;
+const PANEL_MAX = 640;
 
 // The rail: collapsed, and not opened by a peek. Written out here, because Tailwind only sees whole class names.
 const onRail = cn(
@@ -50,9 +53,22 @@ export type SidebarLabels = {
   resize: string;
   /** The name of the panel on phones. */
   title: string;
+  /** The name of the button that opens and closes the right panel. */
+  panel: string;
+  /** The name of the right panel's close button. */
+  closePanel: string;
+  /** The name of the right panel's resize edge. */
+  resizePanel: string;
 };
 
-const defaultLabels: SidebarLabels = { toggle: "Toggle sidebar", resize: "Resize sidebar", title: "Navigation" };
+const defaultLabels: SidebarLabels = {
+  toggle: "Toggle sidebar",
+  resize: "Resize sidebar",
+  title: "Navigation",
+  panel: "Toggle panel",
+  closePanel: "Close panel",
+  resizePanel: "Resize panel",
+};
 
 type CollapseMode = "icon" | "offcanvas" | "none";
 // `hover` follows the pointer; `held` came from the trigger, and waits for a click elsewhere.
@@ -76,6 +92,21 @@ type SidebarContextValue = {
   labels: SidebarLabels;
   rootRef: RefObject<HTMLDivElement | null>;
   insetRef: RefObject<HTMLElement | null>;
+  /** Whether the right panel is open beside the page. */
+  panelOpen: boolean;
+  setPanelOpen: (open: boolean) => void;
+  /** Opens or closes the right panel, as a sheet below 1024 pixels. */
+  togglePanel: () => void;
+  /** Whether the right panel is showing, as a column or a sheet. */
+  panelShowing: boolean;
+  closePanel: () => void;
+  wide: boolean;
+  panelMobileOpen: boolean;
+  setPanelMobileOpen: (open: boolean) => void;
+  panelWidth: number | undefined;
+  setPanelWidth: (width: number | null, save?: boolean) => void;
+  panelId: string;
+  panelTriggerRef: RefObject<HTMLButtonElement | null>;
 };
 
 const SidebarContext = createContext<SidebarContextValue | null>(null);
@@ -95,10 +126,16 @@ const subscribeTo = (media: string) => (change: () => void) => {
 };
 const subscribePhone = subscribeTo(PHONE);
 const subscribeTablet = subscribeTo(TABLET);
+const subscribeWide = subscribeTo(WIDE);
 
 const read = (key: string) => {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? "{}") as { collapsed?: boolean; width?: number };
+    return JSON.parse(localStorage.getItem(key) ?? "{}") as {
+      collapsed?: boolean;
+      width?: number;
+      panel?: boolean;
+      panelWidth?: number;
+    };
   } catch {
     return {};
   }
@@ -107,7 +144,7 @@ const read = (key: string) => {
 // Runs while the page is parsed, so a reload paints the saved state rather than flashing the default.
 const restore = (key: string | undefined, resting: boolean) => {
   const saved = key
-    ? `try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(key).replace(/</g, "\\u003c")})||"{}");if(s.collapsed!==undefined){if(s.collapsed)e.setAttribute("data-collapsed","");else e.removeAttribute("data-collapsed")}if(s.width)e.style.setProperty("--qui-sidebar-width",s.width+"px")}catch(_){}`
+    ? `try{var s=JSON.parse(localStorage.getItem(${JSON.stringify(key).replace(/</g, "\\u003c")})||"{}");if(s.collapsed!==undefined){if(s.collapsed)e.setAttribute("data-collapsed","");else e.removeAttribute("data-collapsed")}if(s.width)e.style.setProperty("--qui-sidebar-width",s.width+"px");if(s.panel!==undefined){if(s.panel)e.setAttribute("data-panel-open","");else e.removeAttribute("data-panel-open")}if(s.panelWidth)e.style.setProperty("--qui-panel-width",s.panelWidth+"px")}catch(_){}`
     : "";
   const rail = resting ? `if(matchMedia(${JSON.stringify(TABLET)}).matches)e.setAttribute("data-collapsed","");` : "";
   return `(function(){var e=document.currentScript.parentElement;${saved}${rail}})()`;
@@ -132,6 +169,14 @@ export type SidebarProviderProps = ComponentProps<"div"> & {
   resizable?: boolean;
   /** The keys that toggle it, or `false` for none. Defaults to `mod+b`. */
   shortcut?: string | false;
+  /** Whether the right panel is open, when you control it. */
+  panelOpen?: boolean;
+  /** Whether the right panel starts open. Defaults to false. */
+  defaultPanelOpen?: boolean;
+  /** Called with the right panel's new state. */
+  onPanelOpenChange?: (open: boolean) => void;
+  /** The keys that toggle the right panel, or `false` for none. Defaults to none. */
+  panelShortcut?: string | false;
   /** A nonce for the script that restores the saved state, for a strict Content Security Policy. */
   nonce?: string;
   /** Replaces the sidebar's words, for other languages. */
@@ -142,6 +187,7 @@ export type SidebarProviderProps = ComponentProps<"div"> & {
  * Holds the state and lays out the sidebar and the page. Wrap both in it.
  * @cssvar --qui-sidebar-width Its open width. Defaults to 15rem.
  * @cssvar --qui-sidebar-rail The width of the collapsed rail.
+ * @cssvar --qui-panel-width The right panel's width. Defaults to 20rem.
  */
 export function SidebarProvider({
   collapsed: controlled,
@@ -153,6 +199,10 @@ export function SidebarProvider({
   autoRail = true,
   resizable = true,
   shortcut = "mod+b",
+  panelOpen: controlledPanel,
+  defaultPanelOpen = false,
+  onPanelOpenChange,
+  panelShortcut = false,
   nonce,
   labels: customLabels,
   className,
@@ -165,8 +215,18 @@ export function SidebarProvider({
   const [width, setOwnWidth] = useState<number>();
   const [openMobile, setOpenMobile] = useState(false);
   const [peek, setPeek] = useState<Peek>(false);
+  const [ownPanel, setOwnPanel] = useState(defaultPanelOpen);
+  const [panelWidth, setOwnPanelWidth] = useState<number>();
+  const [panelMobileOpen, setPanelMobileOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const insetRef = useRef<HTMLElement>(null);
+  const panelTriggerRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
+  const wide = useSyncExternalStore(
+    subscribeWide,
+    () => window.matchMedia(WIDE).matches,
+    () => true,
+  );
   const mobile = useSyncExternalStore(
     subscribePhone,
     () => window.matchMedia(PHONE).matches,
@@ -187,15 +247,19 @@ export function SidebarProvider({
   const resting = canRest && tablet;
   const collapsed = resting || (collapsible !== "none" && (controlled ?? own));
   const open = mobile ? openMobile : resting ? Boolean(peek) : !collapsed;
+  const panelOpen = controlledPanel ?? ownPanel;
+  const panelShowing = wide ? panelOpen : panelMobileOpen;
 
   useLayoutEffect(() => {
     if (!storageKey) return;
     const saved = read(storageKey);
     if (saved.collapsed !== undefined) setOwn(saved.collapsed);
     if (saved.width) setOwnWidth(saved.width);
+    if (saved.panel !== undefined) setOwnPanel(saved.panel);
+    if (saved.panelWidth) setOwnPanelWidth(saved.panelWidth);
   }, [storageKey]);
 
-  const save = (change: { collapsed?: boolean; width?: number }) => {
+  const save = (change: { collapsed?: boolean; width?: number; panel?: boolean; panelWidth?: number }) => {
     if (storageKey) localStorage.setItem(storageKey, JSON.stringify({ ...read(storageKey), ...change }));
   };
 
@@ -230,6 +294,55 @@ export function SidebarProvider({
     setOwnWidth(clamped);
     if (keep) save({ width: clamped });
   };
+
+  const setPanelOpen = (next: boolean) => {
+    setOwnPanel(next);
+    onPanelOpenChange?.(next);
+    save({ panel: next });
+  };
+
+  // Focus goes into the panel when it opens and back to its trigger when it closes, so keys follow the eye.
+  const focusPanel = () =>
+    requestAnimationFrame(() =>
+      rootRef.current
+        ?.querySelector<HTMLElement>(`[id="${CSS.escape(panelId)}"] [data-panel-focus]`)
+        ?.focus({ preventScroll: true }),
+    );
+
+  const togglePanel = () => {
+    if (!wide) setPanelMobileOpen(!panelMobileOpen);
+    else {
+      setPanelOpen(!panelOpen);
+      if (!panelOpen) focusPanel();
+    }
+  };
+
+  const closePanel = () => {
+    if (!wide) setPanelMobileOpen(false);
+    else setPanelOpen(false);
+    panelTriggerRef.current?.focus();
+  };
+
+  const setPanelWidth = (next: number | null, keep = true) => {
+    const clamped = next === null ? undefined : Math.min(PANEL_MAX, Math.max(PANEL_MIN, Math.round(next)));
+    setOwnPanelWidth(clamped);
+    if (keep) save({ panelWidth: clamped });
+  };
+
+  const latestTogglePanel = useRef(togglePanel);
+  latestTogglePanel.current = togglePanel;
+  useEffect(() => {
+    if (!panelShortcut) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!matchesShortcut(event, panelShortcut)) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      event.preventDefault();
+      latestTogglePanel.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [panelShortcut]);
 
   const latestToggle = useRef(toggle);
   latestToggle.current = toggle;
@@ -266,6 +379,18 @@ export function SidebarProvider({
         labels,
         rootRef,
         insetRef,
+        panelOpen,
+        setPanelOpen,
+        togglePanel,
+        panelShowing,
+        closePanel,
+        wide,
+        panelMobileOpen,
+        setPanelMobileOpen,
+        panelWidth,
+        setPanelWidth,
+        panelId,
+        panelTriggerRef,
       }}
     >
       {/* The restore script writes to this element before hydration, on purpose. */}
@@ -276,8 +401,15 @@ export function SidebarProvider({
         data-peek={peek || undefined}
         data-collapsible={collapsible}
         data-variant={variant}
+        data-panel-open={panelOpen || undefined}
         suppressHydrationWarning
-        style={{ ...(width ? { "--qui-sidebar-width": `${width}px` } : null), ...style } as CSSProperties}
+        style={
+          {
+            ...(width ? { "--qui-sidebar-width": `${width}px` } : null),
+            ...(panelWidth ? { "--qui-panel-width": `${panelWidth}px` } : null),
+            ...style,
+          } as CSSProperties
+        }
         className={cn(
           "flex min-h-dvh w-full overflow-x-clip bg-bg text-fg [--qui-sidebar-rail:calc(var(--qui-item-h)+1rem+1px)] [--qui-sidebar-width:15rem]",
           // The column the page sits beside, and the panel drawn over it. A peek opens only the panel.
@@ -285,6 +417,7 @@ export function SidebarProvider({
           "data-collapsed:[--sidebar-column:var(--qui-sidebar-rail)] data-collapsed:data-[collapsible=offcanvas]:[--sidebar-column:0px]",
           "data-peek:[--sidebar-panel:var(--qui-sidebar-width)]",
           "[--sidebar-gap:0px] data-[variant=floating]:[--sidebar-gap:0.5rem] data-collapsed:data-[collapsible=offcanvas]:[--sidebar-gap:0px]",
+          "[--qui-panel-width:20rem] [--panel-column:0px] data-panel-open:[--panel-column:var(--qui-panel-width)]",
           "data-[variant=inset]:bg-surface-muted",
           onRail,
           className,
@@ -301,10 +434,31 @@ export function SidebarProvider({
   );
 }
 
-function ResizeEdge() {
-  const { width, setWidth, setCollapsed, collapsible, labels, rootRef } = useSidebar();
-  const current = () =>
-    width ?? rootRef.current?.querySelector<HTMLElement>("[data-sidebar-surface]")?.offsetWidth ?? 240;
+// The draggable edge of the sidebar or the panel. `grow` is 1 when dragging right widens it, -1 when left does.
+function ResizeEdge({
+  width,
+  defaultWidth,
+  measure,
+  setWidth,
+  min,
+  max,
+  grow,
+  onPull,
+  label,
+  className,
+}: {
+  width: number | undefined;
+  defaultWidth: number;
+  measure: () => number | undefined;
+  setWidth: (width: number | null, save?: boolean) => void;
+  min: number;
+  max: number;
+  grow: 1 | -1;
+  onPull?: () => void;
+  label: string;
+  className: string;
+}) {
+  const current = () => width ?? measure() ?? defaultWidth;
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -312,16 +466,16 @@ function ResizeEdge() {
     const startX = event.clientX;
     const start = current();
     handle.setPointerCapture(event.pointerId);
-    const onMove = (move: PointerEvent) => setWidth(start + move.clientX - startX, false);
+    const onMove = (move: PointerEvent) => setWidth(start + (move.clientX - startX) * grow, false);
     const onUp = (up: PointerEvent) => {
       handle.removeEventListener("pointermove", onMove);
       handle.removeEventListener("pointerup", onUp);
       handle.removeEventListener("pointercancel", onUp);
-      const end = start + up.clientX - startX;
-      if (collapsible !== "none" && end < MIN_WIDTH - COLLAPSE_PULL) {
+      const end = start + (up.clientX - startX) * grow;
+      if (onPull && end < min - COLLAPSE_PULL) {
         // The width it had comes back when it reopens.
         setWidth(width ?? null, false);
-        setCollapsed(true);
+        onPull();
       } else if (up.clientX !== startX) {
         setWidth(end);
       }
@@ -335,7 +489,7 @@ function ResizeEdge() {
     const step = { ArrowLeft: -RESIZE_STEP, ArrowRight: RESIZE_STEP }[event.key];
     if (step) {
       event.preventDefault();
-      setWidth(current() + step);
+      setWidth(current() + step * grow);
     } else if (event.key === "Home") {
       event.preventDefault();
       setWidth(null);
@@ -350,16 +504,17 @@ function ResizeEdge() {
       role="separator"
       tabIndex={0}
       aria-orientation="vertical"
-      aria-label={labels.resize}
-      aria-valuemin={MIN_WIDTH}
-      aria-valuemax={MAX_WIDTH}
-      aria-valuenow={width ?? 240}
+      aria-label={label}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={width ?? defaultWidth}
       onPointerDown={onPointerDown}
       onDoubleClick={() => setWidth(null)}
       onKeyDown={onKeyDown}
       className={cn(
-        "focus-ring absolute inset-y-0 left-[calc(var(--qui-sidebar-width)+var(--sidebar-gap))] z-10 w-2 -translate-x-1/2 cursor-col-resize touch-none",
+        "focus-ring absolute inset-y-0 z-10 w-2 -translate-x-1/2 cursor-col-resize touch-none",
         "after:absolute after:inset-y-0 after:left-1/2 after:w-px after:-translate-x-1/2 hover:after:bg-border-strong",
+        className,
       )}
     />
   );
@@ -369,7 +524,21 @@ export type SidebarProps = ComponentProps<"aside">;
 
 /** The panel itself: a column on wide screens, and a sheet from the left on phones. */
 export function Sidebar({ className, children, ...props }: SidebarProps) {
-  const { mobile, openMobile, setOpenMobile, collapsed, collapsible, peek, setPeek, resizable, labels } = useSidebar();
+  const {
+    mobile,
+    openMobile,
+    setOpenMobile,
+    collapsed,
+    setCollapsed,
+    collapsible,
+    peek,
+    setPeek,
+    resizable,
+    labels,
+    width,
+    setWidth,
+    rootRef,
+  } = useSidebar();
   const asideRef = useRef<HTMLElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const canPeek = collapsed && collapsible === "icon";
@@ -469,7 +638,20 @@ export function Sidebar({ className, children, ...props }: SidebarProps) {
       <div className="relative ml-(--sidebar-gap) h-full w-(--sidebar-panel) overflow-hidden in-data-[variant=floating]:py-2">
         <div className="flex h-full w-(--qui-sidebar-width) flex-col">{children}</div>
       </div>
-      {resizable && !collapsed && <ResizeEdge />}
+      {resizable && !collapsed && (
+        <ResizeEdge
+          width={width}
+          defaultWidth={240}
+          measure={() => rootRef.current?.querySelector<HTMLElement>("[data-sidebar-surface]")?.offsetWidth}
+          setWidth={setWidth}
+          min={MIN_WIDTH}
+          max={MAX_WIDTH}
+          grow={1}
+          onPull={collapsible === "none" ? undefined : () => setCollapsed(true)}
+          label={labels.resize}
+          className="left-[calc(var(--qui-sidebar-width)+var(--sidebar-gap))]"
+        />
+      )}
     </aside>
   );
 }
@@ -488,6 +670,141 @@ export function SidebarInset({ className, ...props }: ComponentProps<"main">) {
       )}
       {...props}
     />
+  );
+}
+
+export type SidebarPanelProps = Omit<ComponentProps<"aside">, "id"> & {
+  /** Names the panel for screen readers and titles it as a sheet, like "Details". */
+  label: string;
+  /** Lets its left edge be dragged, or moved with the arrow keys, to change the width. Defaults to true. */
+  resizable?: boolean;
+};
+
+/**
+ * A panel on the right of the page, for details, an inspector or a conversation. Put it after
+ * `SidebarInset`. It is saved with the sidebar, and below 1024 pixels it becomes a sheet.
+ */
+export function SidebarPanel({ label, resizable = true, className, children, ...props }: SidebarPanelProps) {
+  const {
+    wide,
+    panelOpen,
+    panelMobileOpen,
+    setPanelMobileOpen,
+    closePanel,
+    setPanelOpen,
+    panelId,
+    panelWidth,
+    setPanelWidth,
+    rootRef,
+    labels,
+  } = useSidebar();
+
+  if (!wide) {
+    return (
+      <Sheet side="right" open={panelMobileOpen} onOpenChange={setPanelMobileOpen}>
+        <SheetContent showClose={false} className="w-[min(24rem,90vw)] p-0">
+          <SheetTitle className="sr-only">{label}</SheetTitle>
+          <div id={panelId} data-slot="sidebar-panel" className="flex h-full flex-col">
+            {children}
+          </div>
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  return (
+    <aside
+      id={panelId}
+      data-slot="sidebar-panel"
+      aria-label={label}
+      onKeyDown={(event) => {
+        // A menu inside closes on Esc first; its key reaches here too, through the portal.
+        if (event.key !== "Escape" || event.currentTarget.querySelector("[data-popup-open]")) return;
+        closePanel();
+      }}
+      className={cn("sticky top-0 z-20 h-dvh max-h-full w-(--panel-column) shrink-0 max-lg:hidden", className)}
+      {...props}
+    >
+      {/* Shown by the provider's attribute, so a restored panel paints before hydration. */}
+      <div
+        data-panel-focus
+        data-direction="next"
+        tabIndex={-1}
+        className={cn(
+          "motion-page hidden h-full w-(--qui-panel-width) flex-col overflow-hidden border-l border-border bg-surface outline-none in-data-panel-open:flex",
+          "in-data-[variant=inset]:border-transparent in-data-[variant=inset]:bg-transparent",
+        )}
+      >
+        {children}
+      </div>
+      {resizable && panelOpen && (
+        <ResizeEdge
+          width={panelWidth}
+          defaultWidth={320}
+          measure={() =>
+            rootRef.current?.querySelector<HTMLElement>(`[id="${CSS.escape(panelId)}"] [data-panel-focus]`)?.offsetWidth
+          }
+          setWidth={setPanelWidth}
+          min={PANEL_MIN}
+          max={PANEL_MAX}
+          grow={-1}
+          onPull={() => setPanelOpen(false)}
+          label={labels.resizePanel}
+          className="left-0"
+        />
+      )}
+    </aside>
+  );
+}
+
+/** The right panel's title row, with a close button at the end. */
+export function SidebarPanelHeader({ className, children, ...props }: ComponentProps<"div">) {
+  const { closePanel, labels } = useSidebar();
+  return (
+    <div
+      data-slot="sidebar-panel-header"
+      className={cn("flex h-12 shrink-0 items-center gap-2 border-b border-border pr-2 pl-4", className)}
+      {...props}
+    >
+      <div className="min-w-0 flex-1 truncate text-(length:--qui-text) font-medium">{children}</div>
+      <Button variant="ghost" size="icon" aria-label={labels.closePanel} onClick={closePanel}>
+        <XIcon />
+      </Button>
+    </div>
+  );
+}
+
+/** The part of the right panel that scrolls. */
+export function SidebarPanelContent({ className, ...props }: ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sidebar-panel-content"
+      className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain p-4", className)}
+      {...props}
+    />
+  );
+}
+
+/** Opens and closes the right panel, and its sheet on smaller screens. */
+export function SidebarPanelTrigger({ children, onClick, ...props }: ComponentProps<typeof Button>) {
+  const { togglePanel, panelShowing, panelId, labels, panelTriggerRef } = useSidebar();
+  return (
+    <Button
+      ref={panelTriggerRef}
+      data-slot="sidebar-panel-trigger"
+      variant="ghost"
+      size="icon"
+      aria-label={labels.panel}
+      aria-expanded={panelShowing}
+      aria-controls={panelId}
+      onClick={(event) => {
+        onClick?.(event);
+        togglePanel();
+      }}
+      {...props}
+    >
+      {children ?? <SidebarSimpleIcon className="-scale-x-100" />}
+    </Button>
   );
 }
 
