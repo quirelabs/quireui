@@ -845,6 +845,88 @@
           "target": "components/app-shell/data.ts"
         }
       ]
+    },
+    {
+      "name": "stat-card",
+      "type": "registry:ui",
+      "title": "Stat card",
+      "description": "One figure with its change and a sparkline you can read point by point, by pointer, touch or keyboard. No chart library.",
+      "dependencies": [
+        "@phosphor-icons/react"
+      ],
+      "registryDependencies": [
+        "@quireui/badge",
+        "@quireui/card",
+        "@quireui/progress",
+        "@quireui/skeleton",
+        "@quireui/foundation",
+        "@quireui/utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/stat-card.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "chart",
+      "type": "registry:ui",
+      "title": "Chart",
+      "description": "Lines, areas and bars without a chart library. One tooltip reads every series, arrow keys read it too, and several charts can follow one cursor.",
+      "dependencies": [],
+      "registryDependencies": [
+        "@quireui/skeleton",
+        "@quireui/table",
+        "@quireui/foundation",
+        "@quireui/utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/chart.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "bar-list",
+      "type": "registry:ui",
+      "title": "Bar list",
+      "description": "A ranked list with a bar behind each name. Rows can link, filter the page, show their share and how they changed since the period before.",
+      "dependencies": [
+        "@phosphor-icons/react"
+      ],
+      "registryDependencies": [
+        "@quireui/skeleton",
+        "@quireui/foundation",
+        "@quireui/utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/bar-list.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "funnel",
+      "type": "registry:ui",
+      "title": "Funnel",
+      "description": "How many make it through each step, as one shape that narrows like a funnel. Each step sits flat at its true size, with its share and the drop beside it, and can split into bands like mobile and desktop.",
+      "dependencies": [
+        "@phosphor-icons/react"
+      ],
+      "registryDependencies": [
+        "@quireui/skeleton",
+        "@quireui/foundation",
+        "@quireui/utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/funnel.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }
