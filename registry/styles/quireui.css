@@ -66,6 +66,16 @@
   /* Loading placeholders, and the faint light that sweeps across them. */
   --qui-skeleton: color-mix(in oklab, var(--qui-fg) 6%, var(--qui-surface));
   --qui-skeleton-sweep: oklch(100% 0 0 / 0.55);
+  /* Chart series, in this fixed order. The order keeps neighbours apart for colour-blind readers,
+     so a series keeps its slot even when others are hidden. Checked against both surfaces. */
+  --qui-chart-1: #2a78d6;
+  --qui-chart-2: #eb6834;
+  --qui-chart-3: #1baf7a;
+  --qui-chart-4: #eda100;
+  --qui-chart-5: #e87ba4;
+  --qui-chart-6: #008300;
+  --qui-chart-7: #6250d6;
+  --qui-chart-8: #e34948;
 }
 
 .dark {
@@ -93,6 +103,15 @@
   --qui-edge: oklch(0% 0 0 / 0.28);
   --qui-skeleton: color-mix(in oklab, var(--qui-fg) 7%, var(--qui-surface));
   --qui-skeleton-sweep: oklch(100% 0 0 / 0.04);
+  /* The same hues, stepped for the dark surface. */
+  --qui-chart-1: #3987e5;
+  --qui-chart-2: #d95926;
+  --qui-chart-3: #199e70;
+  --qui-chart-4: #c98500;
+  --qui-chart-5: #d55181;
+  --qui-chart-6: #008300;
+  --qui-chart-7: #9085e9;
+  --qui-chart-8: #e66767;
   color-scheme: dark;
 }
 
