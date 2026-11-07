@@ -103,8 +103,11 @@ for (const [path, item] of itemsByPath) {
       // The file name of a lib can differ from its registry name (cn.ts is "utils").
       const file = spec.split("/").pop();
       const target = [...registry.items, ...external].find((i) => i.files?.some((f) => f.path.endsWith(`/${file}.ts`) || f.path.endsWith(`/${file}.tsx`)));
-      if (target && target !== item && !deps.includes(`@quireui/${target.name}`)) {
-        fail(join(root, path), `imports ${spec} but "${item.name}" does not list @quireui/${target.name}`);
+      // Items of the registry being checked are named by its own prefix when it is the Pro one.
+      const own = !external.includes(target) && /^@\/pro\//.test(spec);
+      const name = `${own ? "@quireui-pro" : "@quireui"}/${target?.name}`;
+      if (target && target !== item && !deps.includes(name)) {
+        fail(join(root, path), `imports ${spec} but "${item.name}" does not list ${name}`);
       }
       continue;
     }

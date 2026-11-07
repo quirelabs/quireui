@@ -247,6 +247,10 @@ export type StatCardProps = Omit<ComponentProps<typeof Card>, "children"> & {
   action?: ReactNode;
   /** Makes the whole card a link: `{ href: "/revenue" }`, or `{ render: <Link href="/revenue" /> }`. */
   link?: ComponentProps<typeof CardLink>;
+  /** Makes the whole card a toggle, like choosing which figure a larger chart shows. The sparkline keeps working. */
+  onSelect?: () => void;
+  /** The card is the chosen one, with `onSelect`. */
+  selected?: boolean;
   /** Shows placeholders in the shape of the figures, so nothing moves when they arrive. */
   loading?: boolean;
   /** The figures failed to load: says so in place of the value. */
@@ -278,6 +282,8 @@ export function StatCard({
   icon,
   action,
   link,
+  onSelect,
+  selected = false,
   loading = false,
   error = false,
   onRetry,
@@ -334,9 +340,22 @@ export function StatCard({
   const reached = typeof value === "number" && goal ? Math.round((value / goal) * 100) : 0;
 
   return (
-    <Card data-slot="stat-card" aria-busy={loading || undefined} className={cn("gap-1 p-4", className)} {...props}>
+    <Card
+      data-slot="stat-card"
+      data-selected={(onSelect && selected) || undefined}
+      aria-busy={loading || undefined}
+      className={cn("gap-1 p-4 data-selected:border-fg", className)}
+      {...props}
+    >
       <div className="flex min-h-5 items-center justify-between gap-2 text-fg-muted [&_svg]:size-4">
-        {link ? <CardLink {...link}>{label}</CardLink> : <span>{label}</span>}
+        {onSelect ? (
+          // The whole card is the button, the way a CardLink makes it a link.
+          <CardLink render={<button type="button" aria-pressed={selected} onClick={onSelect} />}>{label}</CardLink>
+        ) : link ? (
+          <CardLink {...link}>{label}</CardLink>
+        ) : (
+          <span>{label}</span>
+        )}
         {(icon || action) && (
           <span className="relative z-[1] flex shrink-0 items-center gap-1">
             {icon}
@@ -433,12 +452,24 @@ export function StatCard({
   );
 }
 
+export type StatCardGroupProps = ComponentProps<"div"> & {
+  /** The point the cards show, by its `label`, when you control it, so a chart and the cards follow one cursor. */
+  active?: string | null;
+  /** Called as the point changes, with its `label`, or null when it is let go. */
+  onActiveChange?: (active: string | null) => void;
+};
+
 /**
  * A row of stat cards that wraps to fit. Their sparklines move together: looking at Oct 12 on one
  * shows Oct 12 on all of them, matched by each point's `label`.
  */
-export function StatCardGroup({ className, ...props }: ComponentProps<"div">) {
-  const [active, setActive] = useState<string | null>(null);
+export function StatCardGroup({ active: controlled, onActiveChange, className, ...props }: StatCardGroupProps) {
+  const [own, setOwn] = useState<string | null>(null);
+  const active = controlled !== undefined ? controlled : own;
+  const setActive = (next: string | null) => {
+    setOwn(next);
+    onActiveChange?.(next);
+  };
   return (
     <GroupContext.Provider value={{ active, setActive }}>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for form controls, and this is a row of figures */}
