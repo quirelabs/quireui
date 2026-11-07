@@ -1,20 +1,14 @@
 "use client";
 
 import { ArrowDownRightIcon, ArrowUpRightIcon, MinusIcon } from "@phosphor-icons/react/ssr";
-import {
-  type ComponentProps,
-  createContext,
-  type KeyboardEvent,
-  type PointerEvent,
-  type ReactNode,
-  useContext,
-  useState,
-} from "react";
+import { type ComponentProps, createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { cn } from "@/registry/lib/cn";
+import type { Curve } from "@/registry/lib/curve";
 import { Badge } from "@/registry/ui/badge";
 import { Card, CardLink } from "@/registry/ui/card";
 import { Meter } from "@/registry/ui/progress";
 import { Skeleton, SkeletonText } from "@/registry/ui/skeleton";
+import { Sparkline } from "@/registry/ui/sparkline";
 
 export type StatPoint = {
   /** Names the point, like "Oct 12". Unique within a series; cards in a group match on it. */
@@ -52,169 +46,60 @@ const defaultLabels: StatCardLabels = {
   goal: (percent, goal) => `${percent}% of ${goal} goal`,
 };
 
+const SETTLE = 300; // after a figure's digits have moved, it goes back to plain text
 const FLAT = 0.05; // rounds to 0.0, so it reads as no change rather than an arrow beside a zero
-const PAD = 8; // room above and below the line, in the chart's 0 to 100 units, for the dot
-const BAR = 0.7; // of each point's width; the rest is the gap between bars
-
 const toText = (value: number, format: StatFormat | undefined, locale: string) =>
   typeof format === "function" ? format(value) : new Intl.NumberFormat(locale, format).format(value);
-
-const clamp = (value: number, last: number) => Math.min(last, Math.max(0, value));
 
 const GroupContext = createContext<{
   active: string | null;
   setActive: (label: string | null) => void;
 } | null>(null);
 
-function Sparkline({
-  series,
-  previous,
-  bars,
-  partial,
-  index,
-  onScrub,
-  name,
-  describe,
-}: {
-  series: StatPoint[];
-  previous?: number[];
-  bars: boolean;
-  partial: boolean;
-  /** The point being looked at, or -1. */
-  index: number;
-  onScrub: (index: number | null) => void;
-  name: string;
-  describe: (index: number) => string;
-}) {
-  const last = series.length - 1;
-  const points = series.map((point) => point.value);
-  // Bars are read by their height, so they stand on zero. A line is read by its shape.
-  const values = [...points, ...(previous ?? []), ...(bars ? [0] : [])];
-  const low = Math.min(...values);
-  const high = Math.max(...values);
-  const bottom = bars ? 0 : PAD;
-  const x = (i: number) => (bars ? ((i + 0.5) / series.length) * 100 : (i / last) * 100);
-  const y = (value: number) =>
-    high === low ? 50 : 100 - bottom - ((value - low) / (high - low)) * (100 - PAD - bottom);
-  const path = (line: number[]) => line.map((value, i) => `${i ? "L" : "M"}${x(i)} ${y(value)}`).join("");
-  const line = path(points);
-
-  const scrub = (event: PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const along = (event.clientX - box.left) / box.width;
-    onScrub(clamp(bars ? Math.floor(along * series.length) : Math.round(along * last), last));
-  };
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    const from = index < 0 ? last : index;
-    const page = Math.max(1, Math.round(series.length / 10));
-    const to = {
-      ArrowLeft: from - 1,
-      ArrowDown: from - 1,
-      ArrowRight: from + 1,
-      ArrowUp: from + 1,
-      PageDown: from - page,
-      PageUp: from + page,
-      Home: 0,
-      End: last,
-    }[event.key];
-    if (to !== undefined) {
-      event.preventDefault();
-      onScrub(clamp(to, last));
-    } else if (event.key === "Escape" && index >= 0) {
-      onScrub(null);
-    }
-  };
-
+/**
+ * The figure, its digits sliding a few pixels as they change. Only digits that changed move, only
+ * when new data arrives, and never while a point is being read. At rest it is plain text, so it
+ * copies, finds and reads as one number.
+ */
+function Figure({ text, roll }: { text: string; roll?: "up" | "down" }) {
+  const [shown, setShown] = useState(text);
+  const [move, setMove] = useState<{ from: string; roll: "up" | "down" } | null>(null);
+  if (shown !== text) {
+    setShown(text);
+    setMove(roll ? { from: shown, roll } : null);
+  }
+  useEffect(() => {
+    if (!move) return;
+    const done = setTimeout(() => setMove(null), SETTLE);
+    return () => clearTimeout(done);
+  }, [move]);
+  if (!move) return text;
+  const chars = [...text];
+  const before = [...move.from];
   return (
-    // A slider, because that is what it is: one value picked along a line, by key as well as by pointer.
-    <div
-      data-slot="stat-card-chart"
-      role="slider"
-      tabIndex={0}
-      aria-label={name}
-      aria-orientation="horizontal"
-      aria-valuemin={0}
-      aria-valuemax={last}
-      aria-valuenow={index < 0 ? last : index}
-      aria-valuetext={describe(index < 0 ? last : index)}
-      onPointerDown={scrub}
-      onPointerMove={scrub}
-      onPointerLeave={() => onScrub(null)}
-      onPointerCancel={() => onScrub(null)}
-      onBlur={() => onScrub(null)}
-      onKeyDown={onKeyDown}
-      // Sideways scrubs, up and down still scrolls the page. Above a CardLink, so it keeps its pointer.
-      className="focus-ring relative z-[1] h-12 touch-pan-y rounded-control"
-    >
-      <svg
-        aria-hidden
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        className="absolute inset-0 size-full overflow-visible text-fg-muted"
-      >
-        {bars ? (
-          points.map((value, i) => (
-            <rect
-              key={series[i].label}
-              x={x(i) - (BAR * 50) / series.length}
-              y={Math.min(y(value), y(0))}
-              width={(BAR * 100) / series.length}
-              height={Math.abs(y(value) - y(0))}
-              className={cn(
-                "fill-current",
-                i === index ? "text-fg" : partial && i === last ? "opacity-25" : "opacity-50",
-              )}
-            />
-          ))
-        ) : (
-          <path d={`${line}L100 100L0 100Z`} className="fill-current opacity-[0.07]" />
-        )}
-        {previous && (
-          <path
-            data-slot="stat-card-previous"
-            d={path(previous.slice(0, series.length))}
-            vectorEffect="non-scaling-stroke"
-            strokeDasharray="3 3"
-            className="fill-none stroke-fg-subtle stroke-[1.25]"
-          />
-        )}
-        {!bars && (
-          <path
-            d={partial ? path(points.slice(0, -1)) : line}
-            vectorEffect="non-scaling-stroke"
-            className="fill-none stroke-current stroke-[1.5]"
-          />
-        )}
-        {!bars && partial && (
-          <path
-            data-slot="stat-card-partial"
-            d={`M${x(last - 1)} ${y(points[last - 1])}L100 ${y(points[last])}`}
-            vectorEffect="non-scaling-stroke"
-            strokeDasharray="3 3"
-            className="fill-none stroke-current stroke-[1.5]"
-          />
-        )}
-      </svg>
-      {index >= 0 && !bars && (
-        <>
-          <span
-            aria-hidden
-            className="absolute inset-y-0 w-px -translate-x-1/2 bg-border-strong"
-            style={{ left: `${x(index)}%` }}
-          />
-          <span
-            aria-hidden
-            className="absolute size-2 -translate-1/2 rounded-full bg-fg ring-2 ring-surface"
-            style={{ left: `${x(index)}%`, top: `${y(series[index].value)}%` }}
-          />
-        </>
-      )}
-    </div>
+    <>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden>
+        {chars.map((char, i) => {
+          // Compared by place from the right, so $43,412 to $50,335 moves each digit that differs.
+          const changed = /\d/.test(char) && before[before.length - (chars.length - i)] !== char;
+          return (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: one render of fixed characters, remade per move
+              key={`${move.from}-${i}`}
+              data-roll={changed ? move.roll : undefined}
+              className={changed ? "motion-digit" : undefined}
+            >
+              {char}
+            </span>
+          );
+        })}
+      </span>
+    </>
   );
 }
 
-export type StatCardProps = Omit<ComponentProps<typeof Card>, "children"> & {
+export type StatCardProps = Omit<ComponentProps<typeof Card>, "children" | "color"> & {
   /** What is measured, like "Revenue". */
   label: string;
   /** The figure. A number goes through `format`; a string shows as it is. `null` says there is no data. */
@@ -227,6 +112,8 @@ export type StatCardProps = Omit<ComponentProps<typeof Card>, "children"> & {
   delta?: number;
   /** `percent` shows 12.4%; `value` shows the change through `format`, for counts where a percentage misleads. Defaults to percent. */
   deltaUnit?: "percent" | "value";
+  /** The same change as an amount, shown beside the percentage, like +4,210. Points read with `previous` get theirs worked out. */
+  deltaValue?: number;
   /** For latency, churn or spend: going down is the good direction, so it turns green. */
   lowerIsBetter?: boolean;
   /** What the change is against, like "vs last month". */
@@ -237,6 +124,12 @@ export type StatCardProps = Omit<ComponentProps<typeof Card>, "children"> & {
   previous?: number[];
   /** `bars` suits counts per day, and stands on zero; `line` suits a level that moves. Defaults to line. */
   chart?: "line" | "bars";
+  /** How the sparkline runs between points. Defaults to linear. */
+  curve?: Curve;
+  /** The sparkline's colour: `neutral`, the default, `trend` to follow the change's tone, or any CSS colour. */
+  chartColor?: "neutral" | "trend" | (string & {});
+  /** Slides the digits that change when new data arrives. Defaults to true. */
+  animate?: boolean;
   /** The last point is still being counted, like today. It is drawn apart and named "so far", and has no change of its own. */
   partial?: boolean;
   /** A target for `value`, shown as a bar with how far along it is. */
@@ -259,6 +152,8 @@ export type StatCardProps = Omit<ComponentProps<typeof Card>, "children"> & {
   onRetry?: () => void;
   /** Replaces the card's words, for other languages. */
   labels?: Partial<StatCardLabels>;
+  /** Anything under the figures, like a split by channel, sub-figures or a link to the report. */
+  children?: ReactNode;
 };
 
 /**
@@ -272,11 +167,15 @@ export function StatCard({
   locale = "en-US",
   delta,
   deltaUnit = "percent",
+  deltaValue,
   lowerIsBetter = false,
   period,
   series,
   previous,
   chart = "line",
+  curve = "linear",
+  chartColor = "neutral",
+  animate = true,
   partial = false,
   goal,
   icon,
@@ -289,6 +188,7 @@ export function StatCard({
   onRetry,
   labels: customLabels,
   className,
+  children,
   ...props
 }: StatCardProps) {
   const labels = { ...defaultLabels, ...customLabels };
@@ -314,6 +214,16 @@ export function StatCard({
     return before === 0 ? undefined : ((now - before) / Math.abs(before)) * 100;
   };
   const shownDelta = point ? change(index) : delta;
+  // A point's amount comes from the period before; only shown when the card has one at rest.
+  const before = point ? previous?.[index] : undefined;
+  const shownAmount =
+    deltaValue === undefined || deltaUnit !== "percent"
+      ? undefined
+      : point
+        ? before === undefined || unfinished(index)
+          ? undefined
+          : point.value - before
+        : deltaValue;
 
   const amount = (change: number) =>
     deltaUnit === "percent" ? `${Math.abs(change).toFixed(1)}%` : text(Math.abs(change));
@@ -334,6 +244,18 @@ export function StatCard({
       ? `${read}, ${labels.flat}`
       : `${read}, ${direction(difference)} ${amount(difference)}`;
   };
+
+  // The figure rolls only when the value itself changes, never while a point is read or on arrival.
+  const rest = useRef<number | null>(null);
+  const roll =
+    animate && !point && typeof value === "number" && rest.current !== null && value !== rest.current
+      ? value > rest.current
+        ? "up"
+        : "down"
+      : undefined;
+  useEffect(() => {
+    if (typeof value === "number") rest.current = value;
+  }, [value]);
 
   const blank = shown === null || shown === undefined;
   const figures = !loading && !error && !blank;
@@ -372,7 +294,7 @@ export function StatCard({
         ) : blank ? (
           <span className="text-(length:--qui-text) font-normal tracking-normal text-fg-muted">{labels.noData}</span>
         ) : typeof shown === "number" ? (
-          text(shown)
+          <Figure text={text(shown)} roll={roll} />
         ) : (
           shown
         )}
@@ -408,6 +330,12 @@ export function StatCard({
               {!flat && amount(shownDelta)}
             </Badge>
           )}
+          {figures && shownAmount !== undefined && Math.abs(shownAmount) > 0 && (
+            <span data-slot="stat-card-amount" className="nums shrink-0 text-fg">
+              {shownAmount > 0 ? "+" : "\u2212"}
+              {text(Math.abs(shownAmount))}
+            </span>
+          )}
           {figures && <span className="truncate">{point ? named(index) : period}</span>}
         </div>
       )}
@@ -434,20 +362,37 @@ export function StatCard({
         (charted && !loading && !error ? (
           <div className="mt-2">
             <Sparkline
-              series={charted}
+              label={labels.chart(label)}
+              data={charted}
+              type={chart}
+              curve={curve}
+              color={
+                chartColor !== "trend"
+                  ? chartColor
+                  : delta === undefined || Math.abs(delta) < FLAT
+                    ? "neutral"
+                    : delta > 0 !== lowerIsBetter
+                      ? "var(--qui-success)"
+                      : "var(--qui-danger)"
+              }
               previous={previous}
-              bars={chart === "bars"}
               partial={partial}
-              index={index}
-              onScrub={(at) => setActive(at === null ? null : charted[at].label)}
-              name={labels.chart(label)}
-              describe={describe}
+              active={active}
+              onActiveChange={setActive}
+              valueText={describe}
             />
           </div>
         ) : (
           // Same height as the line, so a card keeps its size between loading and loaded.
           <Skeleton className={cn("mt-2 h-12", !loading && "invisible")} />
         ))}
+
+      {children && (
+        // Above a card's link, so links and buttons inside it work on their own.
+        <div data-slot="stat-card-footer" className="relative z-[1] mt-3">
+          {children}
+        </div>
+      )}
     </Card>
   );
 }

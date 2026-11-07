@@ -69,6 +69,18 @@
       ]
     },
     {
+      "name": "curve",
+      "type": "registry:lib",
+      "title": "Curve",
+      "description": "Straight, smooth or stepped lines through points, shared by the chart and the sparkline. Smooth never overshoots the data.",
+      "files": [
+        {
+          "path": "registry/lib/curve.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "button",
       "type": "registry:ui",
       "title": "Button",
@@ -847,6 +859,24 @@
       ]
     },
     {
+      "name": "sparkline",
+      "type": "registry:ui",
+      "title": "Sparkline",
+      "description": "A small trend with no axes, for beside a figure, in a table row or a card. Read any point by pointer, touch or keyboard. No chart library.",
+      "dependencies": [],
+      "registryDependencies": [
+        "@quireui/curve",
+        "@quireui/foundation",
+        "@quireui/utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/sparkline.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "stat-card",
       "type": "registry:ui",
       "title": "Stat card",
@@ -859,6 +889,8 @@
         "@quireui/card",
         "@quireui/progress",
         "@quireui/skeleton",
+        "@quireui/sparkline",
+        "@quireui/curve",
         "@quireui/foundation",
         "@quireui/utils"
       ],
@@ -876,6 +908,7 @@
       "description": "Lines, areas and bars without a chart library. One tooltip reads every series, arrow keys read it too, and several charts can follow one cursor.",
       "dependencies": [],
       "registryDependencies": [
+        "@quireui/curve",
         "@quireui/skeleton",
         "@quireui/table",
         "@quireui/foundation",

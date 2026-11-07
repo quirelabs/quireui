@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import { cn } from "@/registry/lib/cn";
+import { backward, type Curve, forward, type Point, pt, segmentsOf } from "@/registry/lib/curve";
 import { Skeleton } from "@/registry/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/registry/ui/table";
 
@@ -28,8 +29,7 @@ export type ChartSeries = {
 };
 
 export type ChartType = "line" | "area" | "bar";
-/** `linear` joins points straight, `smooth` curves through them without overshooting, `step` holds each value until the next. */
-export type ChartCurve = "linear" | "smooth" | "step";
+export type { Curve as ChartCurve };
 
 /** What the tooltip reads at a row, for drawing your own. */
 export type ChartPoint = {
@@ -137,60 +137,6 @@ function axis(values: number[], zero: boolean, fixed: { min?: number; max?: numb
   return { low, high, ticks };
 }
 
-type Point = [number, number];
-type Segment = { from: Point; c1: Point; c2: Point; to: Point };
-
-const straight = (from: Point, to: Point): Segment => ({ from, c1: from, c2: to, to });
-
-/** Cubic segments through the points. Smooth is monotone, so it never draws a peak or dip the data does not have. */
-function segmentsOf(points: Point[], curve: ChartCurve): Segment[] {
-  const out: Segment[] = [];
-  if (curve === "step") {
-    for (let i = 1; i < points.length; i++) {
-      const corner: Point = [points[i][0], points[i - 1][1]];
-      out.push(straight(points[i - 1], corner), straight(corner, points[i]));
-    }
-    return out;
-  }
-  if (curve === "linear" || points.length < 3) {
-    for (let i = 1; i < points.length; i++) out.push(straight(points[i - 1], points[i]));
-    return out;
-  }
-  const n = points.length;
-  const slope = (i: number) => (points[i + 1][1] - points[i][1]) / (points[i + 1][0] - points[i][0] || 1);
-  const tangents = new Array<number>(n);
-  for (let i = 1; i < n - 1; i++) {
-    const h0 = points[i][0] - points[i - 1][0];
-    const h1 = points[i + 1][0] - points[i][0];
-    const s0 = slope(i - 1);
-    const s1 = slope(i);
-    const p = (s0 * h1 + s1 * h0) / (h0 + h1 || 1);
-    tangents[i] = (Math.sign(s0) + Math.sign(s1)) * Math.min(Math.abs(s0), Math.abs(s1), 0.5 * Math.abs(p)) || 0;
-  }
-  tangents[0] = (3 * slope(0) - tangents[1]) / 2;
-  tangents[n - 1] = (3 * slope(n - 2) - tangents[n - 2]) / 2;
-  for (let i = 1; i < n; i++) {
-    const [x0, y0] = points[i - 1];
-    const [x1, y1] = points[i];
-    const third = (x1 - x0) / 3;
-    out.push({
-      from: points[i - 1],
-      c1: [x0 + third, y0 + tangents[i - 1] * third],
-      c2: [x1 - third, y1 - tangents[i] * third],
-      to: points[i],
-    });
-  }
-  return out;
-}
-
-const pt = ([px, py]: Point) => `${Math.round(px * 1000) / 1000} ${Math.round(py * 1000) / 1000}`;
-const forward = (segments: Segment[]) => segments.map((s) => `C${pt(s.c1)} ${pt(s.c2)} ${pt(s.to)}`).join("");
-const backward = (segments: Segment[]) =>
-  [...segments]
-    .reverse()
-    .map((s) => `C${pt(s.c2)} ${pt(s.c1)} ${pt(s.from)}`)
-    .join("");
-
 export type ChartProps = Omit<ComponentProps<"figure">, "children"> & {
   /** Names the chart for screen readers and the table, like "Visitors by day". */
   label: string;
@@ -205,7 +151,7 @@ export type ChartProps = Omit<ComponentProps<"figure">, "children"> & {
   /** `line` for a level that moves, `area` for a total and its shape, `bar` for counts. Defaults to line. A series can set its own. */
   type?: ChartType;
   /** How lines and areas run between points. Defaults to linear. */
-  curve?: ChartCurve;
+  curve?: Curve;
   /** Stacks bars, and areas, into one total. `percent` stacks them as shares of it, each row adding up to 100%. Lines never stack. */
   stacked?: boolean | "percent";
   /** How numbers read on the axis, the tooltip and the table. */
