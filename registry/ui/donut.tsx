@@ -456,18 +456,21 @@ export function Donut({
         {said}
       </p>
       {/* Every part, Other's members too, for screen readers. */}
-      <table id={`${id}-table`} className="sr-only">
-        <caption>{label}</caption>
-        <tbody>
-          {sorted.map((item) => (
-            <tr key={item.name}>
-              <th>{item.name}</th>
-              <td>{text(item.value)}</td>
-              <td>{percent(whole ? item.value / whole : 0)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* Hidden in a box: a table is never narrower than its rows, so hidden on its own it would widen the page. */}
+      <div className="sr-only">
+        <table id={`${id}-table`}>
+          <caption>{label}</caption>
+          <tbody>
+            {sorted.map((item) => (
+              <tr key={item.name}>
+                <th>{item.name}</th>
+                <td>{text(item.value)}</td>
+                <td>{percent(whole ? item.value / whole : 0)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

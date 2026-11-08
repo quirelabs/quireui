@@ -295,19 +295,22 @@ export function Tracker({
       </div>
 
       {/* Every period shown, for screen readers. */}
-      <table className="sr-only">
-        <caption>{label}</caption>
-        <tbody>
-          {shown.map((period) => (
-            <tr key={period.label}>
-              <th>{period.label}</th>
-              <td>{statusOf(period).label}</td>
-              <td>{period.uptime === undefined ? "" : percent(period.uptime)}</td>
-              <td>{(period.incidents ?? []).map(incidentText).join("; ")}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* Hidden in a box: a table is never narrower than its rows, so hidden on its own it would widen the page. */}
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <tbody>
+            {shown.map((period) => (
+              <tr key={period.label}>
+                <th>{period.label}</th>
+                <td>{statusOf(period).label}</td>
+                <td>{period.uptime === undefined ? "" : percent(period.uptime)}</td>
+                <td>{(period.incidents ?? []).map(incidentText).join("; ")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

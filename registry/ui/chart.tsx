@@ -1075,28 +1075,31 @@ export function Chart({
       )}
 
       {/* The same numbers for screen readers, always there. */}
-      <table id={`${id}-table`} className="sr-only">
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th>{xLabel}</th>
-            {series.map((item) => (
-              <th key={item.key}>{item.label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {data.map((row, i) => (
-            <tr key={nameOf(i)}>
-              <th>{nameOf(i)}</th>
-              {series.map((item) => {
-                const value = numberAt(row, item.key);
-                return <td key={item.key}>{value === null ? "" : text(value)}</td>;
-              })}
+      {/* Hidden in a box: a table is never narrower than its rows, so hidden on its own it would widen the page. */}
+      <div className="sr-only">
+        <table id={`${id}-table`}>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th>{xLabel}</th>
+              {series.map((item) => (
+                <th key={item.key}>{item.label}</th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {data.map((row, i) => (
+              <tr key={nameOf(i)}>
+                <th>{nameOf(i)}</th>
+                {series.map((item) => {
+                  const value = numberAt(row, item.key);
+                  return <td key={item.key}>{value === null ? "" : text(value)}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }

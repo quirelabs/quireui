@@ -543,25 +543,28 @@ export function ActivityHeatmap({
         </div>
       </div>
 
-      <table className="sr-only">
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th>{labels.month}</th>
-            <th>{labels.total("").trim()}</th>
-            <th>{labels.busiest}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {[...monthRows.entries()].map(([key, row]) => (
-            <tr key={key}>
-              <th>{longMonth.format(asDate(`${key}-01`))}</th>
-              <td>{counted(row.total)}</td>
-              <td>{row.best ? describe(row.best) : ""}</td>
+      {/* Hidden in a box: a table is never narrower than its rows, so hidden on its own it would widen the page. */}
+      <div className="sr-only">
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th>{labels.month}</th>
+              <th>{labels.total("").trim()}</th>
+              <th>{labels.busiest}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {[...monthRows.entries()].map(([key, row]) => (
+              <tr key={key}>
+                <th>{longMonth.format(asDate(`${key}-01`))}</th>
+                <td>{counted(row.total)}</td>
+                <td>{row.best ? describe(row.best) : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
