@@ -960,6 +960,27 @@
       ]
     },
     {
+      "name": "donut",
+      "type": "registry:ui",
+      "title": "Donut",
+      "description": "One whole and its parts as a ring, with the total in the middle and a legend of every amount and share. The smallest fold into Other. No chart library.",
+      "dependencies": [
+        "@phosphor-icons/react"
+      ],
+      "registryDependencies": [
+        "@quireui/skeleton",
+        "@quireui/figure",
+        "@quireui/foundation",
+        "@quireui/utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/donut.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "funnel",
       "type": "registry:ui",
       "title": "Funnel",
