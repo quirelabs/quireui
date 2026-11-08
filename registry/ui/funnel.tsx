@@ -182,10 +182,17 @@ export function Funnel({
   };
 
   // The shape draws from counts that glide to new numbers; the words read the counts themselves.
+  // With parts, the shape is always drawn part by part: showing one alone glides the others to
+  // nothing while it grows to fill the funnel, rather than swapping one shape for another.
+  const partOn = (key: string) => !alone || key === alone;
   const glided = useTween(
     [
-      ...steps.map((step) => step.value),
-      ...steps.flatMap((step) => (parts ?? []).map((part) => step.parts?.[part.key] ?? 0)),
+      ...given.map((step) =>
+        parts?.length
+          ? parts.reduce((sum, part) => sum + (partOn(part.key) ? (step.parts?.[part.key] ?? 0) : 0), 0)
+          : step.value,
+      ),
+      ...given.flatMap((step) => (parts ?? []).map((part) => (partOn(part.key) ? (step.parts?.[part.key] ?? 0) : 0))),
     ],
     animate,
   );
@@ -231,7 +238,7 @@ export function Funnel({
     labels.points(new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.abs(value)));
   const drops = steps.map((step, i) => (i && steps[i - 1].value ? 1 - step.value / steps[i - 1].value : -1));
   const biggest = n > 2 ? drops.indexOf(Math.max(...drops)) : -1;
-  const drawn = steps.map((step, i) => ({
+  const drawn = given.map((step, i) => ({
     ...step,
     value: glided[i] ?? step.value,
     parts: parts
@@ -242,29 +249,28 @@ export function Funnel({
   }));
   const thickness = drawn.map((step) => Math.max(0, Math.min(1, step.value / (drawn[0].value || 1))));
 
-  // One band for the whole, or one per part, stacked from the top edge down.
-  const bands = shownParts?.length
-    ? shownParts.map((part, k) => ({
-        key: part.key,
-        label: part.label,
-        color: part.color ?? `var(--qui-chart-${(k % 8) + 1})`,
-        edges: drawn.map((step, i) => {
-          const top = (1 - thickness[i]) / 2;
-          const before = shownParts.slice(0, k).reduce((sum, p) => sum + (step.parts?.[p.key] ?? 0), 0);
-          const mine = step.parts?.[part.key] ?? 0;
-          const scale = step.value ? thickness[i] / step.value : 0;
-          return { a: top + before * scale, b: top + (before + mine) * scale };
-        }),
-      }))
+  // One band for the whole, or one per part, stacked from the top edge down. A part on its way out
+  // keeps its band until it has glided to nothing.
+  const bands = parts?.length
+    ? parts
+        .map((part, k) => ({
+          key: part.key,
+          label: part.label,
+          color: part.color ?? `var(--qui-chart-${(k % 8) + 1})`,
+          edges: drawn.map((step, i) => {
+            const top = (1 - thickness[i]) / 2;
+            const before = parts.slice(0, k).reduce((sum, p) => sum + (step.parts?.[p.key] ?? 0), 0);
+            const mine = step.parts?.[part.key] ?? 0;
+            const scale = step.value ? thickness[i] / step.value : 0;
+            return { a: top + before * scale, b: top + (before + mine) * scale };
+          }),
+        }))
+        .filter((band) => band.edges.some((edge) => edge.b - edge.a > 0.002))
     : [
         {
-          key: alone ?? "all",
+          key: "all",
           label,
-          // Alone, a part keeps the colour it has in the legend.
-          color: alone
-            ? (parts?.find((part) => part.key === alone)?.color ??
-              `var(--qui-chart-${((parts?.findIndex((part) => part.key === alone) ?? 0) % 8) + 1})`)
-            : color,
+          color,
           edges: thickness.map((t) => ({ a: (1 - t) / 2, b: (1 + t) / 2 })),
         },
       ];
@@ -477,9 +483,12 @@ export function Funnel({
         </span>
       )}
       {steps[active].detail && <span className="text-fg-muted">{steps[active].detail}</span>}
-      {shownParts?.map((part, k) => (
+      {shownParts?.map((part) => (
         <span key={part.key} className="flex items-center gap-2">
-          <span className="h-0.5 w-3 shrink-0 rounded-full" style={{ background: bands[k].color }} />
+          <span
+            className="h-0.5 w-3 shrink-0 rounded-full"
+            style={{ background: part.color ?? `var(--qui-chart-${((parts?.indexOf(part) ?? 0) % 8) + 1})` }}
+          />
           <span className="nums font-medium text-fg">{full(steps[active].parts?.[part.key] ?? 0)}</span>
           <span className="text-fg-muted">{part.label}</span>
         </span>
