@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "arrive",
+  "title": "Arrive",
+  "description": "Lets a chart's marks arrive once, when it first scrolls into view, and never again on new data. Pairs with the motion-arrive utility.",
+  "registryDependencies": [
+    "@quireui/foundation"
+  ],
+  "files": [
+    {
+      "path": "registry/lib/arrive.ts",
+      "content": "\"use client\";\n\nimport { useLayoutEffect, useRef, useState, useSyncExternalStore } from \"react\";\n\nconst subscribeNothing = () => () => {};\n\n/**\n * Lets a chart's marks arrive once, when it is first scrolled into view: put the ref on the chart\n * and `data-arriving` on it while `arriving` is true, and give the marks `motion-arrive`. A chart\n * already on screen when the page loads was seen before this ran, so it stays put rather than\n * flicker; one that mounts later, or sits below the fold, arrives. It never replays on new data.\n */\nexport function useArrive<T extends Element>(enabled = true) {\n  const ref = useRef<T>(null);\n  const [arriving, setArriving] = useState(false);\n  // Only true for the render that hydrates server HTML, which the reader may already have seen.\n  const hydrating = useSyncExternalStore(\n    subscribeNothing,\n    () => false,\n    () => true,\n  );\n  const fromServer = useRef(hydrating);\n\n  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the chart first mounts\n  useLayoutEffect(() => {\n    const element = ref.current;\n    if (!element || !enabled || typeof IntersectionObserver === \"undefined\") return;\n    const box = element.getBoundingClientRect();\n    const inView = box.bottom > 0 && box.top < window.innerHeight;\n    if (inView && fromServer.current) return;\n    setArriving(true);\n    const observer = new IntersectionObserver(\n      ([entry]) => {\n        if (!entry.isIntersecting) return;\n        // A frame first, so the waiting state is painted and the arrival has somewhere to start from.\n        requestAnimationFrame(() => setArriving(false));\n        observer.disconnect();\n      },\n      { threshold: 0.15 },\n    );\n    observer.observe(element);\n    return () => observer.disconnect();\n  }, []);\n\n  return { ref, arriving };\n}\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}

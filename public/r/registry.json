@@ -96,6 +96,34 @@
       ]
     },
     {
+      "name": "arrive",
+      "type": "registry:lib",
+      "title": "Arrive",
+      "description": "Lets a chart's marks arrive once, when it first scrolls into view, and never again on new data. Pairs with the motion-arrive utility.",
+      "registryDependencies": [
+        "@quireui/foundation"
+      ],
+      "files": [
+        {
+          "path": "registry/lib/arrive.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
+      "name": "tween",
+      "type": "registry:lib",
+      "title": "Tween",
+      "description": "Numbers that glide to new values in 220ms, for chart shapes CSS cannot animate, like a slice's angle or a line's points. Instant from the keyboard and with reduced motion.",
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "registry/lib/tween.ts",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "button",
       "type": "registry:ui",
       "title": "Button",
@@ -971,6 +999,8 @@
       "registryDependencies": [
         "@quireui/skeleton",
         "@quireui/figure",
+        "@quireui/arrive",
+        "@quireui/tween",
         "@quireui/foundation",
         "@quireui/utils"
       ],

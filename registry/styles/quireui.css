@@ -592,6 +592,58 @@
 }
 
 /*
+ * A chart's marks arriving, once, when it first scrolls into view (see useArrive): from a fade, a
+ * few pixels lower and a touch smaller, to where they belong. --arrive-from, --arrive-scale and
+ * --arrive-delay tune it per mark; keep delays small, so the whole arrival stays well under 300ms.
+ */
+@utility motion-arrive {
+  transition-property: opacity, translate, scale;
+  transition-duration: var(--qui-duration-slow);
+  transition-timing-function: var(--qui-ease-out);
+  transition-delay: var(--arrive-delay, 0ms);
+  [data-arriving] & {
+    opacity: 0;
+    translate: var(--arrive-from, 0 4px);
+    scale: var(--arrive-scale, 1);
+    transition-duration: 0ms;
+    transition-delay: 0ms;
+  }
+  :root[data-input="keyboard"] & {
+    transition-duration: 0ms;
+  }
+  :root[data-motion="reduced"] & {
+    transition-property: opacity;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity;
+  }
+}
+
+/*
+ * Emphasis on the mark being read: it lifts a little (a slice out, a bar up) while the rest step
+ * back, eased rather than snapped. Set the lift itself as translate or scale.
+ */
+@utility motion-lift {
+  transition-property: opacity, translate, scale;
+  transition-duration: var(--qui-duration-fast);
+  transition-timing-function: var(--qui-ease-out);
+  :root[data-input="keyboard"] & {
+    transition-duration: 0ms;
+  }
+  :root[data-motion="reduced"] & {
+    transition-property: opacity;
+    /* The lift is set inline, so only !important can take it back. */
+    translate: 0 0 !important;
+    scale: 1 !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity;
+    translate: 0 0 !important;
+    scale: 1 !important;
+  }
+}
+
+/*
  * A digit of a figure that changed with new data: it slides a few pixels in from the way the
  * figure moved, with a quick fade. Key each digit by its place and value so only changed ones
  * remount, and set data-roll="up" or "down" only when they should move. Calm on purpose: no

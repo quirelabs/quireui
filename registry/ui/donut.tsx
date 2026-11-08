@@ -1,9 +1,11 @@
 "use client";
 
 import { ArrowDownRightIcon, ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
-import { type ComponentProps, type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode, useId, useState } from "react";
+import { useArrive } from "@/registry/lib/arrive";
 import { cn } from "@/registry/lib/cn";
 import { Figure } from "@/registry/lib/figure";
+import { useTween } from "@/registry/lib/tween";
 import { Skeleton, SkeletonText } from "@/registry/ui/skeleton";
 
 export type DonutItem = {
@@ -37,6 +39,8 @@ export type DonutLabels = {
   total: string;
   /** The part the smallest ones fold into. */
   other: string;
+  /** A part's share in the middle, given it written out, like "42%". */
+  ofTotal: (percent: string) => string;
   /** A change in share, in percentage points, like "3 pt". */
   points: (value: string) => string;
   up: string;
@@ -54,6 +58,7 @@ const defaultLabels: DonutLabels = {
   noData: "No data",
   total: "Total",
   other: "Other",
+  ofTotal: (percent) => `${percent} of total`,
   points: (value) => `${value} pt`,
   up: "Up",
   down: "Down",
@@ -94,7 +99,7 @@ export type DonutProps = Omit<ComponentProps<"figure">, "children"> & {
   onPick?: (name: string) => void;
   /** Your own centre, given what the donut reads. Defaults to the total, or the part being read. */
   center?: (point: DonutPoint) => ReactNode;
-  /** Slides the total's changed digits when new numbers arrive. Defaults to true. */
+  /** Animates new numbers: slices glide to their new sizes and the total's changed digits slide. Defaults to true. */
   animate?: boolean;
   /** Holds the donut's place while the parts load. */
   loading?: boolean;
@@ -111,18 +116,37 @@ type Slice = {
   members?: string[];
 };
 
-const GAP = 2; // pixels of surface between slices, at the ring's middle
+const GAP = 3; // pixels of surface between slices, at the ring's middle
+const LIFT = 3; // pixels the slice being read moves out from the middle
 const OTHER = "color-mix(in oklab, var(--qui-fg) 28%, var(--qui-surface))";
 
 const polar = (center: number, radius: number, angle: number) =>
   `${Math.round((center + radius * Math.cos(angle)) * 1000) / 1000} ${Math.round((center + radius * Math.sin(angle)) * 1000) / 1000}`;
 
-// One slice of the ring, between two angles measured clockwise from the top.
-function arc(center: number, outer: number, inner: number, from: number, to: number) {
+// One slice of the ring, between two angles measured clockwise from the top, its four corners rounded.
+function arc(center: number, outer: number, inner: number, from: number, to: number, round = 0) {
   const a = from - Math.PI / 2;
   const b = to - Math.PI / 2;
-  const large = to - from > Math.PI ? 1 : 0;
-  return `M${polar(center, outer, a)}A${outer} ${outer} 0 ${large} 1 ${polar(center, outer, b)}L${polar(center, inner, b)}A${inner} ${inner} 0 ${large} 0 ${polar(center, inner, a)}Z`;
+  // A corner is never rounder than half the ring's thickness, or than the slice is wide.
+  const r = Math.max(0, Math.min(round, (outer - inner) / 2, ((to - from) * inner) / 2.2));
+  if (r < 0.5) {
+    const large = to - from > Math.PI ? 1 : 0;
+    return `M${polar(center, outer, a)}A${outer} ${outer} 0 ${large} 1 ${polar(center, outer, b)}L${polar(center, inner, b)}A${inner} ${inner} 0 ${large} 0 ${polar(center, inner, a)}Z`;
+  }
+  const o = r / outer;
+  const i = r / inner;
+  const largeOuter = b - o - (a + o) > Math.PI ? 1 : 0;
+  const largeInner = b - i - (a + i) > Math.PI ? 1 : 0;
+  return [
+    `M${polar(center, outer - r, a)}`,
+    `Q${polar(center, outer, a)} ${polar(center, outer, a + o)}`,
+    `A${outer} ${outer} 0 ${largeOuter} 1 ${polar(center, outer, b - o)}`,
+    `Q${polar(center, outer, b)} ${polar(center, outer - r, b)}`,
+    `L${polar(center, inner + r, b)}`,
+    `Q${polar(center, inner, b)} ${polar(center, inner, b - i)}`,
+    `A${inner} ${inner} 0 ${largeInner} 0 ${polar(center, inner, a + i)}`,
+    `Q${polar(center, inner, a)} ${polar(center, inner + r, a)}Z`,
+  ].join("");
 }
 
 /**
@@ -154,6 +178,7 @@ export function Donut({
   const labels = { ...defaultLabels, ...customLabels };
   const id = useId();
   const [own, setOwn] = useState<string | null>(null);
+  const { ref: arriveRef, arriving } = useArrive<HTMLElement>();
   const [ownHidden, setOwnHidden] = useState<string[]>([]);
   const hidden = hiddenControlled ?? ownHidden;
   // What the legend last changed, read out once with the new total.
@@ -200,6 +225,11 @@ export function Donut({
     ? slices.reduce((sum, slice) => sum + (slice.previous ?? 0), 0)
     : 0;
   const share = (slice: Slice) => (total ? slice.value / total : 0);
+  // Every part's share, hidden ones at nothing, gliding when the numbers change or a part is hidden.
+  const glide = useTween(
+    all.map((slice) => (hidden.includes(slice.name) ? 0 : share(slice))),
+    animate,
+  );
   // How a part's share moved since the period before, in percentage points.
   const moved = (slice: Slice) =>
     totalBefore && slice.previous !== null ? (share(slice) - slice.previous / totalBefore) * 100 : null;
@@ -273,13 +303,18 @@ export function Donut({
   const outer = size / 2;
   const inner = outer - Math.min(thickness, outer - 8);
   const gap = GAP / ((outer + inner) / 2);
+  // Corners rounded in step with the ring's thickness.
+  const round = Math.min(6, (outer - inner) * 0.2);
   let angle = 0;
-  const shapes = slices.map((slice) => {
-    const sweep = share(slice) * Math.PI * 2;
-    const from = angle;
-    angle += sweep;
-    return { slice, from, to: angle, sweep };
-  });
+  const shapes = all
+    .map((slice, i) => {
+      const sweep = (glide[i] ?? 0) * Math.PI * 2;
+      const from = angle;
+      angle += sweep;
+      return { slice, from, to: angle, sweep };
+    })
+    // A part gliding away is gone once it is too thin to see.
+    .filter((shape) => shape.sweep > 0.002);
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (!slices.length) return;
@@ -333,14 +368,23 @@ export function Donut({
       style={{ width: size, height: size }}
     >
       {total ? (
-        <svg aria-hidden viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 size-full">
+        <svg
+          aria-hidden
+          viewBox={`0 0 ${size} ${size}`}
+          // Arrives a touch smaller and grows into place; overflow shows the slice that lifts out.
+          className="motion-arrive absolute inset-0 size-full overflow-visible"
+          style={{ "--arrive-scale": 0.96, "--arrive-from": "0 0" } as CSSProperties}
+        >
           {shapes.map(({ slice, from, to, sweep }) => {
             // A full ring has no gap; a sliver too thin for its gaps keeps a hairline.
             const trim = shapes.length > 1 ? Math.min(gap / 2, sweep / 4) : 0;
             const d =
               shapes.length === 1
                 ? `${arc(outer, outer, inner, 0, Math.PI)}${arc(outer, outer, inner, Math.PI, Math.PI * 2)}`
-                : arc(outer, outer, inner, from + trim, to - trim);
+                : arc(outer, outer, inner, from + trim, to - trim, round);
+            // The slice being read moves out a little along its own middle; the rest step back.
+            const middle = (from + to) / 2 - Math.PI / 2;
+            const lifted = current === slice && shapes.length > 1;
             return (
               <path
                 key={slice.name}
@@ -348,7 +392,10 @@ export function Donut({
                 data-name={slice.name}
                 d={d}
                 fill={slice.color}
-                className={cn("motion-fade", current && current !== slice && "opacity-45")}
+                className={cn("motion-lift", current && current !== slice && "opacity-45")}
+                style={{
+                  translate: lifted ? `${Math.cos(middle) * LIFT}px ${Math.sin(middle) * LIFT}px` : "0 0",
+                }}
               />
             );
           })}
@@ -362,8 +409,8 @@ export function Donut({
       <div
         aria-hidden
         data-slot="donut-center"
-        className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"
-        style={{ padding: thickness + 8 }}
+        className="motion-arrive pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"
+        style={{ padding: thickness + 8, "--arrive-delay": "60ms" } as CSSProperties}
       >
         {center ? (
           center(point)
@@ -374,7 +421,7 @@ export function Donut({
             <span className="max-w-full truncate text-xs text-fg-muted">{current.name}</span>
             <span className="nums text-xl leading-7 font-semibold tracking-tight">{text(current.value)}</span>
             <span className="nums flex items-center gap-1.5 text-xs text-fg-subtle">
-              {percent(share(current))}
+              {labels.ofTotal(percent(share(current)))}
               {movement(current)}
             </span>
             {current.members && (
@@ -394,17 +441,29 @@ export function Donut({
   );
 
   return (
-    <figure data-slot="donut" aria-label={label} className={cn("@container/donut", className)} {...props}>
+    <figure
+      ref={arriveRef}
+      data-slot="donut"
+      data-arriving={arriving || undefined}
+      aria-label={label}
+      className={cn("@container/donut", className)}
+      {...props}
+    >
       {/* The legend sits beside the ring when there is room, and under it when not. */}
       <div className="flex flex-col items-center gap-5 @md/donut:flex-row">
         {ring}
         {legend && all.length > 0 && (
           <ul data-slot="donut-legend" className="flex w-full min-w-0 flex-1 flex-col gap-0.5">
-            {all.map((slice) => {
+            {all.map((slice, row) => {
               const off = hidden.includes(slice.name);
               const shown = slices.find((item) => item.name === slice.name);
               return (
-                <li key={slice.name}>
+                <li
+                  key={slice.name}
+                  // The legend follows the ring in, a row at a time, all within a breath.
+                  className="motion-arrive"
+                  style={{ "--arrive-delay": `${80 + Math.min(row, 6) * 25}ms` } as CSSProperties}
+                >
                   <button
                     type="button"
                     aria-pressed={!off}
