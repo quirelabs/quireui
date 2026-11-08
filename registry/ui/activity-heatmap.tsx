@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useArrive } from "@/registry/lib/arrive";
 import { cn } from "@/registry/lib/cn";
 import { addDays, firstDayOfWeek, type PlainDate, weekday } from "@/registry/lib/dates";
 import { ScrollArea } from "@/registry/ui/scroll-area";
@@ -140,6 +141,8 @@ export function ActivityHeatmap({
   const id = useId().replace(/[^\w-]/g, "");
   const scroller = useRef<HTMLDivElement>(null);
   const [own, setOwn] = useState<PlainDate | null>(null);
+  // The grid arrives once, rising into place, when it first scrolls into view.
+  const { ref: arriveRef, arriving } = useArrive<HTMLElement>();
   const [level, setLevel] = useState<number | null>(null);
   const [range, setRange] = useState<[PlainDate, PlainDate] | null>(null);
   const drag = useRef<{ x: number; y: number; at: PlainDate; moved: boolean } | null>(null);
@@ -335,7 +338,9 @@ export function ActivityHeatmap({
 
   return (
     <figure
+      ref={arriveRef}
       data-slot="activity-heatmap"
+      data-arriving={arriving || undefined}
       aria-label={label}
       className={cn("@container/activity flex flex-col gap-3", className)}
       style={
@@ -438,11 +443,14 @@ export function ActivityHeatmap({
           }}
         >
           <div
-            className="grid w-max gap-[2px]"
-            style={{
-              gridTemplateColumns: `repeat(${weeks}, ${cell})`,
-              gridTemplateRows: `1rem repeat(7, ${cell})`,
-            }}
+            className="motion-arrive grid w-max gap-[2px]"
+            style={
+              {
+                gridTemplateColumns: `repeat(${weeks}, ${cell})`,
+                gridTemplateRows: `1rem repeat(7, ${cell})`,
+                "--arrive-from": "0 4px",
+              } as CSSProperties
+            }
           >
             {months.map((month) => (
               <span
@@ -479,7 +487,8 @@ export function ActivityHeatmap({
                         data-date={date}
                         data-level={step}
                         className={cn(
-                          "motion-fade rounded-[2px]",
+                          // Colours ease to new data; other levels fade when one is picked out.
+                          "motion-tint rounded-[2px]",
                           !lit && "opacity-25",
                           date === reading && !range && "outline-2 -outline-offset-1 outline-fg",
                         )}

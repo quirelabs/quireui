@@ -643,6 +643,19 @@
 }
 
 /*
+ * A mark whose colour follows its value, like a heatmap cell: when new data arrives, its colour
+ * eases to the new one, and it fades when another level is picked out.
+ */
+@utility motion-tint {
+  transition-property: opacity, background-color;
+  transition-duration: var(--qui-duration-slow);
+  transition-timing-function: var(--qui-ease-out);
+  :root[data-input="keyboard"] & {
+    transition-duration: 0ms;
+  }
+}
+
+/*
  * Emphasis on the mark being read: it lifts a little (a slice out, a bar up) while the rest step
  * back, eased rather than snapped. Set the lift itself as translate or scale.
  */

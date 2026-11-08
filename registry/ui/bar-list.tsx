@@ -6,7 +6,8 @@ import {
   ArrowUpRightIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react/ssr";
-import { type ComponentProps, type ReactNode, useState } from "react";
+import { type ComponentProps, type CSSProperties, type ReactNode, useState } from "react";
+import { useArrive } from "@/registry/lib/arrive";
 import { cn } from "@/registry/lib/cn";
 import { Input } from "@/registry/ui/input";
 import { ScrollArea } from "@/registry/ui/scroll-area";
@@ -121,6 +122,9 @@ export function BarList({
   const labels = { ...defaultLabels, ...customLabels };
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // Rows arrive one after another when the list first scrolls into view, all within a breath.
+  const { ref: arriveRef, arriving } = useArrive<HTMLDivElement>();
+  const arriveDelay = (rank: number) => ({ "--arrive-delay": `${Math.min(rank, 8) * 20}ms` }) as CSSProperties;
   // `limit` and scrolling are two answers to one question; with `limit` the list does not scroll.
   const visible = limit === undefined && rowsShown !== false ? rowsShown : undefined;
   const text = (value: number) =>
@@ -256,8 +260,13 @@ export function BarList({
             .join(", ");
           return (
             // Keyed by rank, so when the numbers change each place's bar glides; moving rows would cut that short.
-            // biome-ignore lint/suspicious/noArrayIndexKey: the rank is the row's identity here
-            <li key={rank} data-selected={chosen || undefined} className="group/row relative">
+            <li
+              // biome-ignore lint/suspicious/noArrayIndexKey: the rank is the row's identity here
+              key={rank}
+              data-selected={chosen || undefined}
+              className="group/row motion-arrive relative"
+              style={arriveDelay(rank)}
+            >
               <button
                 type="button"
                 aria-pressed={chosen}
@@ -276,7 +285,7 @@ export function BarList({
         }
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: keyed by rank, as above
-          <li key={rank} data-selected={chosen || undefined}>
+          <li key={rank} data-selected={chosen || undefined} className="motion-arrive" style={arriveDelay(rank)}>
             {onSelect ? (
               <button type="button" aria-pressed={chosen} onClick={() => onSelect(item.name)} className={interactive}>
                 {content}
@@ -301,7 +310,13 @@ export function BarList({
   const scrolls = Boolean(visible && found.length > visible);
 
   return (
-    <div data-slot="bar-list" className={cn("flex flex-col gap-2", className)} {...props}>
+    <div
+      ref={arriveRef}
+      data-slot="bar-list"
+      data-arriving={arriving || undefined}
+      className={cn("flex flex-col gap-2", className)}
+      {...props}
+    >
       {search && (
         <Input
           enterKeyHint="search"

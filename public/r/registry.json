@@ -984,6 +984,7 @@
         "@quireui/skeleton",
         "@quireui/input",
         "@quireui/scroll-area",
+        "@quireui/arrive",
         "@quireui/foundation",
         "@quireui/utils"
       ],
@@ -1027,6 +1028,7 @@
         "@quireui/dates",
         "@quireui/scroll-area",
         "@quireui/skeleton",
+        "@quireui/arrive",
         "@quireui/foundation",
         "@quireui/utils"
       ],
@@ -1045,6 +1047,7 @@
       "dependencies": [],
       "registryDependencies": [
         "@quireui/skeleton",
+        "@quireui/arrive",
         "@quireui/foundation",
         "@quireui/utils"
       ],
@@ -1066,6 +1069,8 @@
       "registryDependencies": [
         "@quireui/skeleton",
         "@quireui/figure",
+        "@quireui/arrive",
+        "@quireui/tween",
         "@quireui/foundation",
         "@quireui/utils"
       ],

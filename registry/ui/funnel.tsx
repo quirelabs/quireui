@@ -1,9 +1,11 @@
 "use client";
 
 import { ArrowDownIcon, ArrowDownRightIcon, ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
-import { type ComponentProps, type KeyboardEvent, type ReactNode, useState } from "react";
+import { type ComponentProps, type CSSProperties, type KeyboardEvent, type ReactNode, useState } from "react";
+import { useArrive } from "@/registry/lib/arrive";
 import { cn } from "@/registry/lib/cn";
 import { Figure } from "@/registry/lib/figure";
+import { useTween } from "@/registry/lib/tween";
 import { Skeleton, SkeletonText } from "@/registry/ui/skeleton";
 
 export type FunnelStep = {
@@ -179,6 +181,16 @@ export function Funnel({
     onActiveChange?.(name);
   };
 
+  // The shape draws from counts that glide to new numbers; the words read the counts themselves.
+  const glided = useTween(
+    [
+      ...steps.map((step) => step.value),
+      ...steps.flatMap((step) => (parts ?? []).map((part) => step.parts?.[part.key] ?? 0)),
+    ],
+    animate,
+  );
+  const { ref: arriveRef, arriving } = useArrive<HTMLElement>(animate);
+
   if (loading || !steps.length) {
     return (
       <figure
@@ -219,7 +231,16 @@ export function Funnel({
     labels.points(new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(Math.abs(value)));
   const drops = steps.map((step, i) => (i && steps[i - 1].value ? 1 - step.value / steps[i - 1].value : -1));
   const biggest = n > 2 ? drops.indexOf(Math.max(...drops)) : -1;
-  const thickness = steps.map((step) => Math.max(0, Math.min(1, step.value / first)));
+  const drawn = steps.map((step, i) => ({
+    ...step,
+    value: glided[i] ?? step.value,
+    parts: parts
+      ? Object.fromEntries(
+          parts.map((part, k) => [part.key, glided[n + i * parts.length + k] ?? step.parts?.[part.key] ?? 0]),
+        )
+      : step.parts,
+  }));
+  const thickness = drawn.map((step) => Math.max(0, Math.min(1, step.value / (drawn[0].value || 1))));
 
   // One band for the whole, or one per part, stacked from the top edge down.
   const bands = shownParts?.length
@@ -227,7 +248,7 @@ export function Funnel({
         key: part.key,
         label: part.label,
         color: part.color ?? `var(--qui-chart-${(k % 8) + 1})`,
-        edges: steps.map((step, i) => {
+        edges: drawn.map((step, i) => {
           const top = (1 - thickness[i]) / 2;
           const before = shownParts.slice(0, k).reduce((sum, p) => sum + (step.parts?.[p.key] ?? 0), 0);
           const mine = step.parts?.[part.key] ?? 0;
@@ -322,7 +343,9 @@ export function Funnel({
       aria-hidden
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
-      className="absolute inset-0 size-full overflow-visible"
+      // Arrives a touch smaller and grows into place.
+      className="motion-arrive absolute inset-0 size-full overflow-visible"
+      style={{ "--arrive-scale": 0.97, "--arrive-from": "0 0" } as CSSProperties}
     >
       {bands.map((band) => (
         <path key={band.key} d={outline(band.edges, vertical)} fill={band.color} fillOpacity={0.85} />
@@ -363,7 +386,7 @@ export function Funnel({
         <span
           key={step.label}
           aria-hidden
-          className="pointer-events-none absolute bg-surface/45"
+          className="motion-lift pointer-events-none absolute bg-surface/45"
           style={
             vertical
               ? {
@@ -438,7 +461,7 @@ export function Funnel({
   const tooltip = active !== null && (
     <div
       data-slot="funnel-tooltip"
-      className="pointer-events-none flex min-w-44 flex-col gap-0.5 rounded-control border border-border bg-surface-raised px-3 py-2 text-xs whitespace-nowrap shadow-float"
+      className="motion-appear pointer-events-none flex min-w-44 flex-col gap-0.5 rounded-control border border-border bg-surface-raised px-3 py-2 text-xs whitespace-nowrap shadow-float"
     >
       <span className="text-fg-muted">{steps[active].label}</span>
       <span className="nums font-semibold text-fg">{full(steps[active].value)}</span>
@@ -574,7 +597,9 @@ export function Funnel({
 
   return (
     <figure
+      ref={arriveRef}
       data-slot="funnel"
+      data-arriving={arriving || undefined}
       aria-label={label}
       className={cn("@container/funnel flex flex-col", className)}
       {...props}

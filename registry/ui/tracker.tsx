@@ -1,6 +1,16 @@
 "use client";
 
-import { type ComponentProps, createContext, type KeyboardEvent, useContext, useEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type CSSProperties,
+  createContext,
+  type KeyboardEvent,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useArrive } from "@/registry/lib/arrive";
 import { cn } from "@/registry/lib/cn";
 import { Skeleton } from "@/registry/ui/skeleton";
 
@@ -124,6 +134,8 @@ export function Tracker({
   const group = useContext(GroupContext);
   const [own, setOwn] = useState<string | null>(null);
   const [width, setWidth] = useState(0);
+  // The bars arrive once, rising into place, when the tracker first scrolls into view.
+  const { ref: arriveRef, arriving } = useArrive<HTMLElement>();
   const bars = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -211,7 +223,14 @@ export function Tracker({
     .filter((entry) => entry.periods > 0);
 
   return (
-    <section data-slot="tracker" aria-label={label} className={cn("flex flex-col gap-2", className)} {...props}>
+    <section
+      ref={arriveRef}
+      data-slot="tracker"
+      data-arriving={arriving || undefined}
+      aria-label={label}
+      className={cn("flex flex-col gap-2", className)}
+      {...props}
+    >
       <div className="flex min-h-5 items-baseline justify-between gap-3 text-(length:--qui-text)">
         <span className="truncate font-medium">{label}</span>
         {/* The uptime at rest, or the period being read; one line either way, so nothing moves. */}
@@ -252,16 +271,17 @@ export function Tracker({
           onPointerDown={(event) => setActive(at(event.clientX, event.currentTarget).label)}
           onPointerLeave={() => setActive(null)}
           onClick={(event) => onPick?.(at(event.clientX, event.currentTarget).label)}
-          className={cn("focus-ring flex h-8 touch-pan-y rounded-[2px]", onPick && "cursor-pointer")}
-          style={{ gap: GAP }}
+          className={cn("focus-ring motion-arrive flex h-8 touch-pan-y rounded-[2px]", onPick && "cursor-pointer")}
+          style={{ gap: GAP, "--arrive-from": "0 4px" } as CSSProperties}
         >
           {shown.map((period) => (
             <span
               key={period.label}
               aria-hidden
               data-status={statusOf(period).key}
-              className={cn("motion-fade min-w-0 flex-1 rounded-[2px]", current && current !== period && "opacity-40")}
-              style={{ background: colorOf(statusOf(period)) }}
+              // The bar being read stands a little taller; the rest step back.
+              className={cn("motion-lift min-w-0 flex-1 rounded-[2px]", current && current !== period && "opacity-40")}
+              style={{ background: colorOf(statusOf(period)), scale: current === period ? "1 1.15" : "1" }}
             />
           ))}
         </div>
