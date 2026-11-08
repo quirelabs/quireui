@@ -16,7 +16,8 @@ const fades = {
 };
 
 // A frosted band: blur that deepens toward the edge in steps, each layer a band of its own, so it
-// reads as one smooth progressive blur rather than a hard line. A faint tint of the surface on top.
+// reads as one smooth progressive blur rather than a hard line. No tint: the content fades out
+// beneath it, so a card, the page or any colour behind shows through and the band never looks pasted on.
 const BLURS = [0.5, 1, 2, 4, 8];
 const STEP = 100 / (BLURS.length + 1);
 const bands = BLURS.map((blur, i) => {
@@ -53,12 +54,6 @@ function Glass({ edge }: { edge: "top" | "bottom" }) {
       {bands.map((band) => (
         <span key={band.blur} className={shown} style={band.style} />
       ))}
-      <span
-        className={cn(
-          shown,
-          "bg-[linear-gradient(to_var(--glass-edge),transparent,color-mix(in_oklab,var(--qui-surface)_55%,transparent))]",
-        )}
-      />
     </span>
   );
 }

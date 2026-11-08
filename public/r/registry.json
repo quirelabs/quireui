@@ -931,6 +931,7 @@
       ],
       "registryDependencies": [
         "@quireui/skeleton",
+        "@quireui/input",
         "@quireui/scroll-area",
         "@quireui/foundation",
         "@quireui/utils"
