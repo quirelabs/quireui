@@ -1,0 +1,17 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+  "name": "figure",
+  "title": "Figure",
+  "description": "A number whose changed digits slide in when new data arrives, and stay still otherwise. Plain text at rest.",
+  "registryDependencies": [
+    "@quireui/foundation"
+  ],
+  "files": [
+    {
+      "path": "registry/lib/figure.tsx",
+      "content": "\"use client\";\n\nimport { useEffect, useState } from \"react\";\n\nconst SETTLE = 300; // after a figure's digits have moved, it goes back to plain text\n\ntype Move = { from: string; roll: \"up\" | \"down\" };\n\n/**\n * A number whose changed digits slide a few pixels in from the way it moved, when new data\n * arrives. Only digits that changed move; nothing counts up, and it is still on first render,\n * while `still` (like while a point is being read) and right after. At rest it is plain text, so\n * it copies, finds and reads as one number. Needs the `motion-digit` utility from the foundation.\n */\nexport function Figure({\n  value,\n  text,\n  still = false,\n  animate = true,\n}: {\n  /** The number, to tell which way it moved. */\n  value: number;\n  /** The number as it reads, like \"$43,412\". */\n  text: string;\n  /** The number is following a pointer or keys, so it changes without moving. */\n  still?: boolean;\n  animate?: boolean;\n}) {\n  const [last, setLast] = useState({ text, value, still });\n  const [move, setMove] = useState<Move | null>(null);\n  if (last.text !== text || last.still !== still) {\n    setLast({ text, value, still });\n    if (last.text !== text)\n      setMove(\n        animate && !still && !last.still && value !== last.value\n          ? { from: last.text, roll: value > last.value ? \"up\" : \"down\" }\n          : null,\n      );\n  }\n  useEffect(() => {\n    if (!move) return;\n    const done = setTimeout(() => setMove(null), SETTLE);\n    return () => clearTimeout(done);\n  }, [move]);\n\n  if (!move) return text;\n  const chars = [...text];\n  const before = [...move.from];\n  return (\n    <>\n      <span className=\"sr-only\">{text}</span>\n      <span aria-hidden>\n        {chars.map((char, i) => {\n          // Compared by place from the right, so $43,412 to $50,335 moves each digit that differs.\n          const changed = /\\d/.test(char) && before[before.length - (chars.length - i)] !== char;\n          return (\n            <span\n              // biome-ignore lint/suspicious/noArrayIndexKey: one render of fixed characters, remade per move\n              key={`${move.from}-${i}`}\n              data-roll={changed ? move.roll : undefined}\n              className={changed ? \"motion-digit\" : undefined}\n            >\n              {char}\n            </span>\n          );\n        })}\n      </span>\n    </>\n  );\n}\n",
+      "type": "registry:lib"
+    }
+  ],
+  "type": "registry:lib"
+}

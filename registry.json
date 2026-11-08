@@ -81,6 +81,21 @@
       ]
     },
     {
+      "name": "figure",
+      "type": "registry:lib",
+      "title": "Figure",
+      "description": "A number whose changed digits slide in when new data arrives, and stay still otherwise. Plain text at rest.",
+      "registryDependencies": [
+        "@quireui/foundation"
+      ],
+      "files": [
+        {
+          "path": "registry/lib/figure.tsx",
+          "type": "registry:lib"
+        }
+      ]
+    },
+    {
       "name": "button",
       "type": "registry:ui",
       "title": "Button",
@@ -891,6 +906,7 @@
         "@quireui/skeleton",
         "@quireui/sparkline",
         "@quireui/curve",
+        "@quireui/figure",
         "@quireui/foundation",
         "@quireui/utils"
       ],
@@ -953,6 +969,7 @@
       ],
       "registryDependencies": [
         "@quireui/skeleton",
+        "@quireui/figure",
         "@quireui/foundation",
         "@quireui/utils"
       ],

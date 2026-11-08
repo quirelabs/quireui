@@ -1,9 +1,10 @@
 "use client";
 
 import { ArrowDownRightIcon, ArrowUpRightIcon, MinusIcon } from "@phosphor-icons/react/ssr";
-import { type ComponentProps, createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { type ComponentProps, createContext, type ReactNode, useContext, useState } from "react";
 import { cn } from "@/registry/lib/cn";
 import type { Curve } from "@/registry/lib/curve";
+import { Figure } from "@/registry/lib/figure";
 import { Badge } from "@/registry/ui/badge";
 import { Card, CardLink } from "@/registry/ui/card";
 import { Meter } from "@/registry/ui/progress";
@@ -46,7 +47,6 @@ const defaultLabels: StatCardLabels = {
   goal: (percent, goal) => `${percent}% of ${goal} goal`,
 };
 
-const SETTLE = 300; // after a figure's digits have moved, it goes back to plain text
 const FLAT = 0.05; // rounds to 0.0, so it reads as no change rather than an arrow beside a zero
 const toText = (value: number, format: StatFormat | undefined, locale: string) =>
   typeof format === "function" ? format(value) : new Intl.NumberFormat(locale, format).format(value);
@@ -55,49 +55,6 @@ const GroupContext = createContext<{
   active: string | null;
   setActive: (label: string | null) => void;
 } | null>(null);
-
-/**
- * The figure, its digits sliding a few pixels as they change. Only digits that changed move, only
- * when new data arrives, and never while a point is being read. At rest it is plain text, so it
- * copies, finds and reads as one number.
- */
-function Figure({ text, roll }: { text: string; roll?: "up" | "down" }) {
-  const [shown, setShown] = useState(text);
-  const [move, setMove] = useState<{ from: string; roll: "up" | "down" } | null>(null);
-  if (shown !== text) {
-    setShown(text);
-    setMove(roll ? { from: shown, roll } : null);
-  }
-  useEffect(() => {
-    if (!move) return;
-    const done = setTimeout(() => setMove(null), SETTLE);
-    return () => clearTimeout(done);
-  }, [move]);
-  if (!move) return text;
-  const chars = [...text];
-  const before = [...move.from];
-  return (
-    <>
-      <span className="sr-only">{text}</span>
-      <span aria-hidden>
-        {chars.map((char, i) => {
-          // Compared by place from the right, so $43,412 to $50,335 moves each digit that differs.
-          const changed = /\d/.test(char) && before[before.length - (chars.length - i)] !== char;
-          return (
-            <span
-              // biome-ignore lint/suspicious/noArrayIndexKey: one render of fixed characters, remade per move
-              key={`${move.from}-${i}`}
-              data-roll={changed ? move.roll : undefined}
-              className={changed ? "motion-digit" : undefined}
-            >
-              {char}
-            </span>
-          );
-        })}
-      </span>
-    </>
-  );
-}
 
 export type StatCardProps = Omit<ComponentProps<typeof Card>, "children" | "color"> & {
   /** What is measured, like "Revenue". */
@@ -245,18 +202,6 @@ export function StatCard({
       : `${read}, ${direction(difference)} ${amount(difference)}`;
   };
 
-  // The figure rolls only when the value itself changes, never while a point is read or on arrival.
-  const rest = useRef<number | null>(null);
-  const roll =
-    animate && !point && typeof value === "number" && rest.current !== null && value !== rest.current
-      ? value > rest.current
-        ? "up"
-        : "down"
-      : undefined;
-  useEffect(() => {
-    if (typeof value === "number") rest.current = value;
-  }, [value]);
-
   const blank = shown === null || shown === undefined;
   const figures = !loading && !error && !blank;
   const reached = typeof value === "number" && goal ? Math.round((value / goal) * 100) : 0;
@@ -294,7 +239,7 @@ export function StatCard({
         ) : blank ? (
           <span className="text-(length:--qui-text) font-normal tracking-normal text-fg-muted">{labels.noData}</span>
         ) : typeof shown === "number" ? (
-          <Figure text={text(shown)} roll={roll} />
+          <Figure value={shown} text={text(shown)} still={Boolean(point)} animate={animate} />
         ) : (
           shown
         )}
