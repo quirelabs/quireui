@@ -701,6 +701,7 @@
         "@phosphor-icons/react"
       ],
       "registryDependencies": [
+        "@quireui/figure",
         "@quireui/foundation",
         "@quireui/utils"
       ],
