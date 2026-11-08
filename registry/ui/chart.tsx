@@ -10,8 +10,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { useArrive } from "@/registry/lib/arrive";
 import { cn } from "@/registry/lib/cn";
 import { backward, type Curve, forward, type Point, pt, segmentsOf } from "@/registry/lib/curve";
+import { useTween } from "@/registry/lib/tween";
 import { Skeleton } from "@/registry/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/registry/ui/table";
 
@@ -188,6 +190,8 @@ export type ChartProps = Omit<ComponentProps<"figure">, "children"> & {
   axes?: "both" | "x" | "y" | "none";
   /** The lines across the plot at each value on the scale. Defaults to true. */
   grid?: boolean;
+  /** Lets the chart arrive when it first scrolls into view and its shapes glide to new data. Defaults to true. */
+  animate?: boolean;
   /** False for none, or your own content inside the tooltip's frame, given what it reads at the row. */
   tooltip?: boolean | ((point: ChartPoint) => ReactNode);
   /** The last row is still being counted, like today. It is drawn apart and named "so far". */
@@ -229,6 +233,7 @@ export function Chart({
   axes = "both",
   grid = true,
   tooltip = true,
+  animate = true,
   partial = false,
   loading = false,
   labels: customLabels,
@@ -241,6 +246,9 @@ export function Chart({
   const [width, setWidth] = useState(0);
   const [own, setOwn] = useState<string | null>(null);
   const [hidden, setHidden] = useState<string[]>([]);
+  // A series picked out from the legend; the others step back.
+  const [emphasis, setEmphasis] = useState<string | null>(null);
+  const { ref: arriveRef, arriving } = useArrive<HTMLElement>(animate);
   const [local, setLocal] = useState(false);
   const [view, setView] = useState<"chart" | "table">("chart");
   // A range being chosen: by drag, or Shift and the arrow keys from an anchor.
@@ -280,34 +288,55 @@ export function Chart({
 
   // Bars stack with bars and areas with areas. Positive parts build up and negative ones down, so a
   // profit-and-loss stack reads right; with percent, each part is its share of the row's whole.
-  const spans = new Map<string, (readonly [number, number])[]>();
-  if (stacked) {
-    for (const kind of ["bar", "area"] as const) {
-      const group = shown.filter((item) => kindOf(item) === kind);
-      if (!group.length) continue;
-      for (const item of group) spans.set(item.key, []);
-      for (const row of data) {
-        const whole = percent ? group.reduce((sum, item) => sum + Math.abs(numberAt(row, item.key) ?? 0), 0) : 1;
-        let up = 0;
-        let down = 0;
-        for (const item of group) {
-          const raw = numberAt(row, item.key) ?? 0;
-          const value = percent ? (whole ? (raw / whole) * 100 : 0) : raw;
-          const from = value < 0 ? down : up;
-          if (value < 0) down += value;
-          else up += value;
-          spans.get(item.key)?.push([from, from + value] as const);
+  // The shapes draw from a copy of the data that glides to new numbers; the scale reads the data
+  // itself, so its lines and labels stay put while the shapes move.
+  const keys = [...new Set(series.flatMap((item) => (item.previous ? [item.key, item.previous] : [item.key])))];
+  const glided = useTween(
+    data.flatMap((row) => keys.map((key) => numberAt(row, key) ?? Number.NaN)),
+    animate,
+  );
+  const drawn = data.map((row, r) => {
+    const copy: Row = { ...row };
+    keys.forEach((key, k) => {
+      const value = glided[r * keys.length + k];
+      if (Number.isFinite(value)) copy[key] = value;
+    });
+    return copy;
+  });
+
+  const stackOf = (rows: Row[]) => {
+    const spans = new Map<string, (readonly [number, number])[]>();
+    if (stacked) {
+      for (const kind of ["bar", "area"] as const) {
+        const group = shown.filter((item) => kindOf(item) === kind);
+        if (!group.length) continue;
+        for (const item of group) spans.set(item.key, []);
+        for (const row of rows) {
+          const whole = percent ? group.reduce((sum, item) => sum + Math.abs(numberAt(row, item.key) ?? 0), 0) : 1;
+          let up = 0;
+          let down = 0;
+          for (const item of group) {
+            const raw = numberAt(row, item.key) ?? 0;
+            const value = percent ? (whole ? (raw / whole) * 100 : 0) : raw;
+            const from = value < 0 ? down : up;
+            if (value < 0) down += value;
+            else up += value;
+            spans.get(item.key)?.push([from, from + value] as const);
+          }
         }
       }
     }
-  }
+    return spans;
+  };
+  const spans = stackOf(drawn);
   const stackedHere = (item: ChartSeries) => spans.has(item.key);
   // Where a series reaches at a row: the top of its part in a stack, or its value.
-  const topOf = (item: ChartSeries, i: number) => spans.get(item.key)?.[i]?.[1] ?? numberAt(data[i], item.key);
+  const topOf = (item: ChartSeries, i: number) => spans.get(item.key)?.[i]?.[1] ?? numberAt(drawn[i], item.key);
 
   const values = [...references.flatMap((item) => (item.to === undefined ? [item.value] : [item.value, item.to]))];
+  const targetSpans = stackOf(data);
   for (const item of shown) {
-    const parts = spans.get(item.key);
+    const parts = targetSpans.get(item.key);
     if (parts) values.push(...parts.flat());
     else
       for (const row of data)
@@ -490,7 +519,9 @@ export function Chart({
 
   return (
     <figure
+      ref={arriveRef}
       data-slot="chart"
+      data-arriving={arriving || undefined}
       aria-busy={loading || undefined}
       className={cn("flex flex-col gap-3", className)}
       {...props}
@@ -513,6 +544,10 @@ export function Chart({
                   onClick={() =>
                     setHidden((before) => (off ? before.filter((key) => key !== item.key) : [...before, item.key]))
                   }
+                  onPointerEnter={() => !off && setEmphasis(item.key)}
+                  onPointerLeave={() => setEmphasis(null)}
+                  onFocus={() => !off && setEmphasis(item.key)}
+                  onBlur={() => setEmphasis(null)}
                   className={cn(
                     "focus-ring motion-control flex items-center gap-1.5 rounded-sm text-fg-muted hover:text-fg",
                     off && "text-fg-subtle line-through",
@@ -739,24 +774,31 @@ export function Chart({
                       <div
                         key={nameOf(i)}
                         aria-hidden
-                        className="absolute inset-y-0 flex justify-center gap-0.5"
-                        style={{
-                          left: `${(i / count) * 100}%`,
-                          width: `${100 / count}%`,
-                          paddingInline: `${15 / count}%`,
-                        }}
+                        // Bars arrive growing up from the baseline, a few milliseconds apart.
+                        className="motion-arrive absolute inset-y-0 flex justify-center gap-0.5"
+                        style={
+                          {
+                            left: `${(i / count) * 100}%`,
+                            width: `${100 / count}%`,
+                            paddingInline: `${15 / count}%`,
+                            transformOrigin: `50% ${base}%`,
+                            "--arrive-scale": "1 0.85",
+                            "--arrive-from": "0 0",
+                            "--arrive-delay": `${Math.min(i, 12) * 8}ms`,
+                          } as CSSProperties
+                        }
                       >
                         {(stackBars ? [null] : barSeries).map((single) => (
                           <div
                             key={single?.key ?? "stack"}
                             className={cn(
-                              "relative h-full max-w-6 flex-1",
+                              "motion-lift relative h-full max-w-6 flex-1",
                               index >= 0 && index !== i && "opacity-55",
                               partial && i === last && "opacity-45",
                             )}
                           >
                             {(single ? [single] : barSeries).map((item, k, group) => {
-                              const value = numberAt(row, item.key) ?? 0;
+                              const value = numberAt(drawn[i], item.key) ?? 0;
                               const [from, to] = spans.get(item.key)?.[i] ?? ([0, value] as const);
                               const top = y(Math.max(from, to));
                               const bottom = y(Math.min(from, to));
@@ -770,7 +812,8 @@ export function Chart({
                                   key={item.key}
                                   data-slot="chart-bar"
                                   className={cn(
-                                    "absolute inset-x-0",
+                                    "motion-lift absolute inset-x-0",
+                                    emphasis && emphasis !== item.key && "opacity-25",
                                     outer && (below ? "rounded-b-[4px]" : "rounded-t-[4px]"),
                                   )}
                                   style={{
@@ -792,7 +835,9 @@ export function Chart({
                     aria-hidden
                     viewBox="0 0 100 100"
                     preserveAspectRatio="none"
-                    className="pointer-events-none absolute inset-0 size-full overflow-visible"
+                    // Lines and areas arrive rising a few pixels into place.
+                    className="motion-arrive pointer-events-none absolute inset-0 size-full overflow-visible"
+                    style={{ "--arrive-from": "0 6px", "--arrive-delay": "40ms" } as CSSProperties}
                   >
                     {fill === "gradient" && (
                       <defs>
@@ -836,7 +881,10 @@ export function Chart({
                             .join("");
                       }
                       return (
-                        <g key={item.key}>
+                        <g
+                          key={item.key}
+                          className={cn("motion-lift", emphasis && emphasis !== item.key && "opacity-25")}
+                        >
                           {area && (
                             <path
                               data-slot="chart-area"
@@ -847,7 +895,7 @@ export function Chart({
                           )}
                           {item.previous && !parts && (
                             <path
-                              d={linePath(data.map((row) => numberAt(row, item.previous)))}
+                              d={linePath(drawn.map((row) => numberAt(row, item.previous)))}
                               fill="none"
                               stroke={color}
                               strokeOpacity={0.45}
@@ -969,7 +1017,7 @@ export function Chart({
                         <span
                           key={item.key}
                           aria-hidden
-                          className="absolute size-2 -translate-1/2 rounded-full ring-2 ring-surface"
+                          className="motion-appear absolute size-2 -translate-1/2 rounded-full ring-2 ring-surface"
                           style={{
                             left: `${xAt(index)}%`,
                             top: `${y(value)}%`,
@@ -985,9 +1033,10 @@ export function Chart({
                   <div
                     aria-hidden
                     data-slot="chart-tooltip"
-                    className="pointer-events-none absolute top-2 z-10 flex min-w-36 flex-col gap-1 rounded-control border border-border bg-surface-raised px-3 py-2 text-xs shadow-float"
+                    className="motion-appear pointer-events-none absolute top-2 z-10 flex min-w-36 flex-col gap-1 rounded-control border border-border bg-surface-raised px-3 py-2 text-xs shadow-float"
                     style={
                       {
+                        "--appear-scale": 0.97,
                         left: `${xAt(index)}%`,
                         translate: xAt(index) > 55 ? "calc(-100% - 12px) 0" : "12px 0",
                       } as CSSProperties
@@ -1002,39 +1051,47 @@ export function Chart({
                     ) : (
                       <>
                         <span className="text-fg-muted">{nameOf(index)}</span>
-                        {shown.map((item) => {
-                          const value = numberAt(data[index], item.key);
-                          const before = numberAt(data[index], item.previous);
-                          const share = percent ? shareOf(item, index) : null;
-                          return (
-                            <span key={item.key} className="flex items-center gap-2 whitespace-nowrap">
-                              <span
-                                className={cn(
-                                  "shrink-0",
-                                  kindOf(item) === "line" ? "h-0.5 w-3 rounded-full" : "size-2 rounded-[2px]",
-                                )}
-                                style={{ background: colorOf(item) }}
-                              />
-                              <span className="nums font-semibold text-fg">{value === null ? "" : text(value)}</span>
-                              <span className="text-fg-muted">{item.label}</span>
-                              {share !== null && (
-                                <span className="nums ml-auto pl-2 text-fg-subtle">{asPercent(share)}</span>
-                              )}
-                              {before !== null && (
-                                <span className="nums ml-auto pl-2 text-fg-subtle">
-                                  {labels.previous} {text(before)}
+                        {/* Names on the left, values lined up on the right, so they compare at a glance. */}
+                        <span className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-x-2 gap-y-1 whitespace-nowrap">
+                          {shown.map((item) => {
+                            const value = numberAt(data[index], item.key);
+                            const before = numberAt(data[index], item.previous);
+                            const share = percent ? shareOf(item, index) : null;
+                            return (
+                              <span key={item.key} className="contents">
+                                <span
+                                  className={cn(
+                                    "shrink-0",
+                                    kindOf(item) === "line" ? "h-0.5 w-3 rounded-full" : "size-2 rounded-[2px]",
+                                  )}
+                                  style={{ background: colorOf(item) }}
+                                />
+                                <span className="pr-2 text-fg-muted">{item.label}</span>
+                                <span className="nums text-right font-semibold text-fg">
+                                  {value === null ? "" : text(value)}
                                 </span>
-                              )}
+                                <span className="nums text-right text-fg-subtle">
+                                  {share !== null
+                                    ? asPercent(share)
+                                    : before !== null
+                                      ? `${labels.previous} ${text(before)}`
+                                      : ""}
+                                </span>
+                              </span>
+                            );
+                          })}
+                          {total(index) !== null && (
+                            <span className="contents">
+                              <span className="col-span-2 border-t border-border pt-1 text-fg-muted">
+                                {labels.total}
+                              </span>
+                              <span className="nums border-t border-border pt-1 text-right font-semibold text-fg">
+                                {text(total(index) as number)}
+                              </span>
+                              <span className="border-t border-border pt-1" />
                             </span>
-                          );
-                        })}
-                        {total(index) !== null && (
-                          <span className="flex items-center gap-2 border-t border-border pt-1 whitespace-nowrap">
-                            <span className="w-3 shrink-0" />
-                            <span className="nums font-semibold text-fg">{text(total(index) as number)}</span>
-                            <span className="text-fg-muted">{labels.total}</span>
-                          </span>
-                        )}
+                          )}
+                        </span>
                         {notesAt(index).map((note) => (
                           <span
                             key={note.label}

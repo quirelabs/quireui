@@ -730,6 +730,8 @@
       ],
       "registryDependencies": [
         "@quireui/figure",
+        "@quireui/arrive",
+        "@quireui/tween",
         "@quireui/foundation",
         "@quireui/utils"
       ],
@@ -910,6 +912,8 @@
       "dependencies": [],
       "registryDependencies": [
         "@quireui/curve",
+        "@quireui/arrive",
+        "@quireui/tween",
         "@quireui/foundation",
         "@quireui/utils"
       ],
@@ -956,6 +960,8 @@
         "@quireui/curve",
         "@quireui/skeleton",
         "@quireui/table",
+        "@quireui/arrive",
+        "@quireui/tween",
         "@quireui/foundation",
         "@quireui/utils"
       ],

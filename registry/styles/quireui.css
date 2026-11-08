@@ -620,6 +620,29 @@
 }
 
 /*
+ * Something that shows up under the pointer, like a chart's tooltip or cursor dot: a quick fade
+ * from a touch smaller, the moment it mounts. After that it follows without easing.
+ */
+@utility motion-appear {
+  transition-property: opacity, scale;
+  transition-duration: var(--qui-duration-fast);
+  transition-timing-function: var(--qui-ease-out);
+  @starting-style {
+    opacity: 0;
+    scale: var(--appear-scale, 0.96);
+  }
+  :root[data-input="keyboard"] & {
+    transition-duration: 0ms;
+  }
+  :root[data-motion="reduced"] & {
+    transition-property: opacity;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity;
+  }
+}
+
+/*
  * Emphasis on the mark being read: it lifts a little (a slice out, a bar up) while the rest step
  * back, eased rather than snapped. Set the lift itself as translate or scale.
  */

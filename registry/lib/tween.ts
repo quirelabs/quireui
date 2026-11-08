@@ -16,7 +16,7 @@ const still = () =>
  * Numbers that glide to new values instead of jumping, for the shapes CSS cannot animate, like a
  * slice's angle or a line's points: 220ms on the foundation's ease-out, only when the values change.
  * From the keyboard or with reduced motion they jump. Pass the same count each time to glide;
- * a different count jumps.
+ * a different count jumps. NaN marks a missing value, which never glides.
  */
 export function useTween(values: number[], enabled = true): number[] {
   const [shown, setShown] = useState(values);
@@ -35,7 +35,10 @@ export function useTween(values: number[], enabled = true): number[] {
     const began = performance.now();
     const step = (now: number) => {
       const t = Math.min(1, (now - began) / DURATION);
-      const next = values.map((value, i) => start[i] + (value - start[i]) * ease(t));
+      // A value that is missing at either end, like a gap in a line, does not glide; it is just there.
+      const next = values.map((value, i) =>
+        Number.isFinite(start[i]) && Number.isFinite(value) ? start[i] + (value - start[i]) * ease(t) : value,
+      );
       from.current = next;
       setShown(next);
       if (t < 1) frame = requestAnimationFrame(step);

@@ -1,8 +1,10 @@
 "use client";
 
 import { type ComponentProps, type CSSProperties, type KeyboardEvent, type PointerEvent, useId, useState } from "react";
+import { useArrive } from "@/registry/lib/arrive";
 import { cn } from "@/registry/lib/cn";
 import { type Curve, forward, type Point, pathOf, pt, segmentsOf } from "@/registry/lib/curve";
+import { useTween } from "@/registry/lib/tween";
 
 export type SparklinePoint = {
   /** Names the point, like "Oct 12". Unique within the line; synced sparklines match on it. */
@@ -44,6 +46,8 @@ export type SparklineProps = Omit<ComponentProps<"div">, "children" | "color"> &
   onActiveChange?: (active: string | null) => void;
   /** What screen readers hear at a point. Defaults to its label and value. */
   valueText?: (index: number) => string;
+  /** Lets it arrive when it first scrolls into view and glide to new numbers. Defaults to true. */
+  animate?: boolean;
 };
 
 const PAD = 8; // room above and below the line, in the chart's 0 to 100 units, for the dot
@@ -72,6 +76,7 @@ export function Sparkline({
   active: controlled,
   onActiveChange,
   valueText,
+  animate = true,
   className,
   style,
   ...props
@@ -89,6 +94,11 @@ export function Sparkline({
   const last = count - 1;
   const bars = type === "bars";
   const points = series.map((point) => point.value);
+  // The shape draws from numbers that glide to new values; the scale reads the values themselves.
+  const glided = useTween([...points, ...(previous ?? []).slice(0, count)], animate);
+  const drawn = glided.slice(0, count);
+  const drawnBefore = glided.slice(count);
+  const { ref: arriveRef, arriving } = useArrive<HTMLDivElement>(animate);
   const index = interactive && active !== null ? series.findIndex((point) => point.label === active) : -1;
 
   // Bars are read by their height, so they stand on zero. A line is read by its shape.
@@ -161,7 +171,7 @@ export function Sparkline({
   };
 
   // The last step of the line, dashed while the last point is still being counted.
-  const line = at(points);
+  const line = at(drawn);
   const segments = segmentsOf(line, curve);
   const tail = partial && count > 1 ? segments.slice(curve === "step" ? -2 : -1) : [];
   const solid = line.length ? `M${pt(line[0])}${forward(segments.slice(0, segments.length - tail.length))}` : "";
@@ -188,7 +198,9 @@ export function Sparkline({
   return (
     // A slider, because that is what it is: one value picked along a line, by key as well as by pointer.
     <div
+      ref={arriveRef}
       data-slot="sparkline"
+      data-arriving={arriving || undefined}
       {...interaction}
       // Sideways scrubs, up and down still scrolls the page. Above a card's link, so it keeps its pointer.
       className={cn(
@@ -205,10 +217,12 @@ export function Sparkline({
           aria-hidden
           viewBox="0 0 100 100"
           preserveAspectRatio="none"
-          className="absolute inset-0 size-full overflow-visible"
+          // Arrives rising a few pixels into place.
+          className="motion-arrive absolute inset-0 size-full overflow-visible"
+          style={{ "--arrive-from": "0 3px" } as CSSProperties}
         >
           {bars ? (
-            points.map((value, i) => (
+            drawn.map((value, i) => (
               <rect
                 key={series[i].label}
                 data-slot="sparkline-bar"
@@ -242,7 +256,7 @@ export function Sparkline({
               {previous && (
                 <path
                   data-slot="sparkline-previous"
-                  d={pathOf(at(previous.slice(0, count)), curve)}
+                  d={pathOf(at(drawnBefore), curve)}
                   vectorEffect="non-scaling-stroke"
                   strokeDasharray="3 3"
                   className="fill-none stroke-fg-subtle stroke-[1.25]"
@@ -254,7 +268,7 @@ export function Sparkline({
                 vectorEffect="non-scaling-stroke"
                 strokeLinejoin="round"
                 strokeLinecap="round"
-                className="fill-none stroke-current stroke-[1.5]"
+                className="fill-none stroke-current stroke-2"
               />
               {tail.length > 0 && (
                 <path
@@ -262,12 +276,24 @@ export function Sparkline({
                   d={`M${pt(tail[0].from)}${forward(tail)}`}
                   vectorEffect="non-scaling-stroke"
                   strokeDasharray="3 3"
-                  className="fill-none stroke-current stroke-[1.5]"
+                  className="fill-none stroke-current stroke-2"
                 />
               )}
             </>
           )}
         </svg>
+      )}
+      {/* The latest point, marked while nothing is being read. */}
+      {index < 0 && !bars && count > 1 && (
+        <span
+          aria-hidden
+          data-slot="sparkline-end"
+          className={cn(
+            "motion-arrive absolute size-1.5 -translate-1/2 rounded-full ring-2 ring-surface",
+            tone ? "bg-current" : "bg-fg-muted",
+          )}
+          style={{ left: `${x(last)}%`, top: `${y(drawn[last])}%`, "--arrive-delay": "120ms" } as CSSProperties}
+        />
       )}
       {index >= 0 && !bars && (
         <>
@@ -279,10 +305,10 @@ export function Sparkline({
           <span
             aria-hidden
             className={cn(
-              "absolute size-2 -translate-1/2 rounded-full ring-2 ring-surface",
+              "motion-appear absolute size-2 -translate-1/2 rounded-full ring-2 ring-surface",
               tone ? "bg-current" : "bg-fg",
             )}
-            style={{ left: `${x(index)}%`, top: `${y(series[index].value)}%` }}
+            style={{ left: `${x(index)}%`, top: `${y(drawn[index])}%`, "--appear-scale": 0.5 } as CSSProperties}
           />
         </>
       )}

@@ -4,8 +4,10 @@ import { Meter as BaseMeter } from "@base-ui/react/meter";
 import { Progress as BaseProgress } from "@base-ui/react/progress";
 import { ArrowDownRightIcon, ArrowUpRightIcon, CheckIcon } from "@phosphor-icons/react/ssr";
 import { type ComponentProps, type CSSProperties, type ReactNode, useState } from "react";
+import { useArrive } from "@/registry/lib/arrive";
 import { cn } from "@/registry/lib/cn";
 import { Figure } from "@/registry/lib/figure";
+import { useTween } from "@/registry/lib/tween";
 
 type Tone = "neutral" | "muted" | "success" | "warning" | "danger" | "info";
 const fills: Record<Tone, string> = {
@@ -273,6 +275,9 @@ export function Meter({
 }: MeterProps) {
   const labels = { ...defaultMeterLabels, ...customLabels };
   const fraction = percentOf(value, max);
+  // A ring's fill glides to a new value (the bar's fill slides in CSS); it arrives once, in view.
+  const [glide] = useTween([fraction]);
+  const { ref: arriveRef, arriving } = useArrive<HTMLDivElement>(shape !== "bar");
   const state =
     thresholds && fraction >= thresholds.danger
       ? "danger"
@@ -327,6 +332,8 @@ export function Meter({
       <BaseMeter.Root
         data-slot="meter"
         data-shape={shape}
+        ref={arriveRef}
+        data-arriving={arriving || undefined}
         value={value}
         max={max}
         aria-valuetext={spoken}
@@ -334,9 +341,14 @@ export function Meter({
         {...props}
       >
         <div className="relative shrink-0" style={{ width: px, height: px }}>
-          <svg aria-hidden viewBox="-4 -4 108 108" className="size-full overflow-visible">
+          <svg
+            aria-hidden
+            viewBox="-4 -4 108 108"
+            className="motion-arrive size-full overflow-visible"
+            style={{ "--arrive-scale": 0.96, "--arrive-from": "0 0" } as CSSProperties}
+          >
             <RingTrack shape={shape} />
-            <RingArc shape={shape} from={0} to={fraction} rounded className={strokes[shownTone]} />
+            <RingArc shape={shape} from={0} to={glide} rounded className={strokes[shownTone]} />
             {previous !== undefined && (
               <RingTick shape={shape} at={percentOf(previous, max)} className="stroke-fg-subtle" />
             )}
@@ -455,6 +467,9 @@ export function MeterStack({
 }) {
   const [active, setActive] = useState<number | null>(null);
   const total = parts.reduce((sum, part) => sum + part.value, 0);
+  // The ring's parts glide to new sizes; it arrives once, in view.
+  const glided = useTween(parts.map((part) => part.value));
+  const { ref: arriveRef, arriving } = useArrive<HTMLDivElement>(shape === "ring");
   const shownValue = valueLabel ?? `${Math.round(percentOf(total, max) * 100)}%`;
   const legend = (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[calc(var(--qui-text)-0.0625rem)]">
@@ -482,20 +497,27 @@ export function MeterStack({
       <BaseMeter.Root
         data-slot="meter-stack"
         data-shape="ring"
+        ref={arriveRef}
+        data-arriving={arriving || undefined}
         value={total}
         max={max}
         aria-valuetext={typeof valueLabel === "string" ? valueLabel : undefined}
         className={cn("flex items-center gap-4", className)}
       >
         <div className="relative shrink-0" style={{ width: px, height: px }} onPointerLeave={() => setActive(null)}>
-          <svg aria-hidden viewBox="-4 -4 108 108" className="size-full overflow-visible">
+          <svg
+            aria-hidden
+            viewBox="-4 -4 108 108"
+            className="motion-arrive size-full overflow-visible"
+            style={{ "--arrive-scale": 0.96, "--arrive-from": "0 0" } as CSSProperties}
+          >
             {/* The empty track reads the total again. */}
             <g onPointerEnter={() => setActive(null)}>
               <RingTrack shape="ring" />
             </g>
             {parts.map((part, i) => {
               const from = start;
-              start += part.value / max;
+              start += (glided[i] ?? part.value) / max;
               return (
                 // A hover preview for pointers; the legend and the value text carry the same.
                 <g key={part.label} onPointerEnter={() => setActive(i)}>
@@ -503,7 +525,7 @@ export function MeterStack({
                     shape="ring"
                     from={from}
                     to={Math.max(from, start - gap)}
-                    className={cn("motion-fade", strokes[part.tone], active !== null && active !== i && "opacity-35")}
+                    className={cn("motion-lift", strokes[part.tone], active !== null && active !== i && "opacity-35")}
                   />
                 </g>
               );
