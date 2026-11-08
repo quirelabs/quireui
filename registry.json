@@ -981,6 +981,26 @@
       ]
     },
     {
+      "name": "activity-heatmap",
+      "type": "registry:ui",
+      "title": "Activity heatmap",
+      "description": "Activity per day, a column per week, like deploys over a year. Read days by pointer or keys, drag to choose a range, with streaks and weekday totals. Levels follow the spread of the days. No chart library.",
+      "dependencies": [],
+      "registryDependencies": [
+        "@quireui/dates",
+        "@quireui/scroll-area",
+        "@quireui/skeleton",
+        "@quireui/foundation",
+        "@quireui/utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/activity-heatmap.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "funnel",
       "type": "registry:ui",
       "title": "Funnel",

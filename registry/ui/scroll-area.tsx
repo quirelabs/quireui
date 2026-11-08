@@ -65,6 +65,7 @@ function Glass({ edge }: { edge: "top" | "bottom" }) {
 export function ScrollArea({
   className,
   viewportClassName,
+  viewportProps,
   contentClassName,
   orientation = "vertical",
   fade = true,
@@ -73,6 +74,8 @@ export function ScrollArea({
 }: ComponentProps<typeof BaseScrollArea.Root> & {
   /** Classes for the scrolling element, e.g. max-height. */
   viewportClassName?: string;
+  /** Props for the scrolling element itself, like a ref, a role or key handlers, when it is the control. */
+  viewportProps?: Omit<ComponentProps<typeof BaseScrollArea.Viewport>, "className" | "children">;
   /** Classes for the wrapper around children, e.g. padding or spacing. */
   contentClassName?: string;
   /** Which ways it scrolls, and so which scroll bars it shows. Defaults to vertical. */
@@ -96,7 +99,8 @@ export function ScrollArea({
       {...props}
     >
       <BaseScrollArea.Viewport
-        style={{ maskImage: mask, WebkitMaskImage: mask }}
+        {...viewportProps}
+        style={{ maskImage: mask, WebkitMaskImage: mask, ...viewportProps?.style }}
         className={cn(
           "min-h-0 flex-1 overscroll-contain rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
           viewportClassName,
