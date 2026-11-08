@@ -1001,6 +1001,24 @@
       ]
     },
     {
+      "name": "tracker",
+      "type": "registry:ui",
+      "title": "Tracker",
+      "description": "A row of bars, one per period, in its status's colour, like uptime per day. Works out the uptime, fits the space, reads incidents out, and stacked trackers share one cursor. No chart library.",
+      "dependencies": [],
+      "registryDependencies": [
+        "@quireui/skeleton",
+        "@quireui/foundation",
+        "@quireui/utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/tracker.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "funnel",
       "type": "registry:ui",
       "title": "Funnel",
