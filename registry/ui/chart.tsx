@@ -283,7 +283,6 @@ export function Chart({
   const bars = series.some((item) => kindOf(item) === "bar");
   const zero = zeroProp ?? series.some((item) => kindOf(item) !== "line");
   const percent = stacked === "percent";
-  const barSeries = shown.filter((item) => kindOf(item) === "bar");
   const lineSeries = shown.filter((item) => kindOf(item) !== "bar");
 
   // Bars stack with bars and areas with areas. Positive parts build up and negative ones down, so a
@@ -291,10 +290,23 @@ export function Chart({
   // The shapes draw from a copy of the data that glides to new numbers; the scale reads the data
   // itself, so its lines and labels stay put while the shapes move.
   const keys = [...new Set(series.flatMap((item) => (item.previous ? [item.key, item.previous] : [item.key])))];
+  // A hidden bar or area glides to nothing, so a stack closes up rather than jumping.
+  const sinking = new Set(
+    series.filter((item) => hidden.includes(item.key) && kindOf(item) !== "line").map((item) => item.key),
+  );
   const glided = useTween(
-    data.flatMap((row) => keys.map((key) => numberAt(row, key) ?? Number.NaN)),
+    data.flatMap((row) => keys.map((key) => (sinking.has(key) ? 0 : (numberAt(row, key) ?? Number.NaN)))),
     animate,
   );
+  // How present each series is, from 1 shown to 0 hidden, gliding: bars narrow and lines fade by it.
+  const presence = useTween(
+    series.map((item) => (hidden.includes(item.key) ? 0 : 1)),
+    animate,
+  );
+  const presenceOf = (item: ChartSeries) => presence[series.indexOf(item)] ?? 1;
+  // Series still on the plot: those shown, and those on their way out.
+  const drawnBars = series.filter((item) => kindOf(item) === "bar" && presenceOf(item) > 0.01);
+  const drawnLines = series.filter((item) => kindOf(item) !== "bar" && presenceOf(item) > 0.01);
   const drawn = data.map((row, r) => {
     const copy: Row = { ...row };
     keys.forEach((key, k) => {
@@ -304,11 +316,11 @@ export function Chart({
     return copy;
   });
 
-  const stackOf = (rows: Row[]) => {
+  const stackOf = (rows: Row[], pool: ChartSeries[]) => {
     const spans = new Map<string, (readonly [number, number])[]>();
     if (stacked) {
       for (const kind of ["bar", "area"] as const) {
-        const group = shown.filter((item) => kindOf(item) === kind);
+        const group = pool.filter((item) => kindOf(item) === kind);
         if (!group.length) continue;
         for (const item of group) spans.set(item.key, []);
         for (const row of rows) {
@@ -328,13 +340,13 @@ export function Chart({
     }
     return spans;
   };
-  const spans = stackOf(drawn);
+  const spans = stackOf(drawn, [...drawnBars, ...drawnLines]);
   const stackedHere = (item: ChartSeries) => spans.has(item.key);
   // Where a series reaches at a row: the top of its part in a stack, or its value.
   const topOf = (item: ChartSeries, i: number) => spans.get(item.key)?.[i]?.[1] ?? numberAt(drawn[i], item.key);
 
   const values = [...references.flatMap((item) => (item.to === undefined ? [item.value] : [item.value, item.to]))];
-  const targetSpans = stackOf(data);
+  const targetSpans = stackOf(data, shown);
   for (const item of shown) {
     const parts = targetSpans.get(item.key);
     if (parts) values.push(...parts.flat());
@@ -348,8 +360,10 @@ export function Chart({
     min: min ?? (percent && spans.size ? (negative ? -100 : 0) : undefined),
     max: max ?? (percent && spans.size ? 100 : undefined),
   });
+  // The scale glides too, so hiding a series or new data never makes the rest jump; the gridlines slide with it.
+  const [floor, ceiling] = useTween([low, high], animate);
   // Values past a bound you set are drawn at the edge rather than outside the plot.
-  const y = (value: number) => Math.min(100, Math.max(0, 100 - ((value - low) / (high - low)) * 100));
+  const y = (value: number) => Math.min(100, Math.max(0, 100 - ((value - floor) / (ceiling - floor || 1)) * 100));
   const xAt = (i: number) => (bars ? ((i + 0.5) / count) * 100 : count === 1 ? 50 : (i / last) * 100);
   const base = y(Math.max(low, Math.min(0, high)));
   const shareOf = (item: ChartSeries, i: number) => {
@@ -767,15 +781,35 @@ export function Chart({
                   </svg>
                 )}
 
-                {barSeries.length > 0 &&
+                {drawnBars.length > 0 &&
                   data.map((row, i) => {
-                    const stackBars = barSeries.some(stackedHere);
+                    const stackBars = drawnBars.some(stackedHere);
+                    // Side by side, each bar takes room by how present it is, so one leaving narrows
+                    // while the rest slide together. A bar is at most 24px wide, with 2px between.
+                    const weights = drawnBars.map(presenceOf);
+                    const room = weights.reduce((sum, w) => sum + w, 0);
+                    const unit = `min(24px, (100% - ${Math.max(0, room - 1) * 2}px) / ${Math.max(room, 1)})`;
+                    let before = 0;
+                    const columns = stackBars
+                      ? [
+                          {
+                            key: "stack",
+                            items: drawnBars,
+                            left: "calc(50% - min(24px, 100%) / 2)",
+                            width: "min(24px, 100%)",
+                          },
+                        ]
+                      : drawnBars.map((item, k) => {
+                          const left = `calc(50% - (${room} * ${unit} + ${Math.max(0, room - 1) * 2}px) / 2 + ${before} * (${unit} + 2px))`;
+                          before += weights[k];
+                          return { key: item.key, items: [item], left, width: `calc(${weights[k]} * ${unit})` };
+                        });
                     return (
                       <div
                         key={nameOf(i)}
                         aria-hidden
                         // Bars arrive growing up from the baseline, a few milliseconds apart.
-                        className="motion-arrive absolute inset-y-0 flex justify-center gap-0.5"
+                        className="motion-arrive absolute inset-y-0"
                         style={
                           {
                             left: `${(i / count) * 100}%`,
@@ -788,49 +822,60 @@ export function Chart({
                           } as CSSProperties
                         }
                       >
-                        {(stackBars ? [null] : barSeries).map((single) => (
-                          <div
-                            key={single?.key ?? "stack"}
-                            className={cn(
-                              "motion-lift relative h-full max-w-6 flex-1",
-                              index >= 0 && index !== i && "opacity-55",
-                              partial && i === last && "opacity-45",
-                            )}
-                          >
-                            {(single ? [single] : barSeries).map((item, k, group) => {
-                              const value = numberAt(drawn[i], item.key) ?? 0;
-                              const [from, to] = spans.get(item.key)?.[i] ?? ([0, value] as const);
-                              const top = y(Math.max(from, to));
-                              const bottom = y(Math.min(from, to));
-                              const below = to < from;
-                              const sameSide = (other: ChartSeries) => (numberAt(row, other.key) ?? 0) < 0 === below;
-                              // The outermost part on its side is rounded; any part resting on another leaves a 2px gap.
-                              const outer = !group.slice(k + 1).some(sameSide);
-                              const resting = stackBars && group.slice(0, k).some(sameSide);
-                              return (
-                                <span
-                                  key={item.key}
-                                  data-slot="chart-bar"
-                                  className={cn(
-                                    "motion-lift absolute inset-x-0",
-                                    emphasis && emphasis !== item.key && "opacity-25",
-                                    outer && (below ? "rounded-b-[4px]" : "rounded-t-[4px]"),
-                                  )}
-                                  style={{
-                                    background: colorOf(item),
-                                    top: resting && below ? `calc(${top}% + 2px)` : `${top}%`,
-                                    height: resting ? `calc(${bottom - top}% - 2px)` : `${bottom - top}%`,
-                                  }}
-                                />
-                              );
-                            })}
-                          </div>
-                        ))}
+                        <div className="relative h-full">
+                          {columns.map((column) => {
+                            // Parts with no height left, like a hidden one that has glided away, take no room.
+                            const parts = column.items.filter((item) => {
+                              const [from, to] = spans.get(item.key)?.[i] ?? [0, numberAt(drawn[i], item.key) ?? 0];
+                              return Math.abs(y(from) - y(to)) > 0.05;
+                            });
+                            return (
+                              <div
+                                key={column.key}
+                                className={cn(
+                                  "motion-lift absolute inset-y-0",
+                                  index >= 0 && index !== i && "opacity-55",
+                                  partial && i === last && "opacity-45",
+                                )}
+                                style={{ left: column.left, width: column.width }}
+                              >
+                                {parts.map((item, k, group) => {
+                                  const value = numberAt(drawn[i], item.key) ?? 0;
+                                  const [from, to] = spans.get(item.key)?.[i] ?? ([0, value] as const);
+                                  const top = y(Math.max(from, to));
+                                  const bottom = y(Math.min(from, to));
+                                  const below = to < from;
+                                  const sameSide = (other: ChartSeries) =>
+                                    (numberAt(row, other.key) ?? 0) < 0 === below;
+                                  // The outermost part on its side is rounded; any part resting on another leaves a 2px gap.
+                                  const outer = !group.slice(k + 1).some(sameSide);
+                                  const resting = stackBars && group.slice(0, k).some(sameSide);
+                                  return (
+                                    <span
+                                      key={item.key}
+                                      data-slot="chart-bar"
+                                      className={cn(
+                                        "motion-lift absolute inset-x-0",
+                                        emphasis && emphasis !== item.key && "opacity-25",
+                                        outer && (below ? "rounded-b-[4px]" : "rounded-t-[4px]"),
+                                      )}
+                                      style={{
+                                        background: colorOf(item),
+                                        top: resting && below ? `calc(${top}% + 2px)` : `${top}%`,
+                                        height: resting ? `max(0px, calc(${bottom - top}% - 2px))` : `${bottom - top}%`,
+                                      }}
+                                    />
+                                  );
+                                })}
+                              </div>
+                            );
+                          })}
+                        </div>
                       </div>
                     );
                   })}
 
-                {lineSeries.length > 0 && (
+                {drawnLines.length > 0 && (
                   <svg
                     aria-hidden
                     viewBox="0 0 100 100"
@@ -841,7 +886,7 @@ export function Chart({
                   >
                     {fill === "gradient" && (
                       <defs>
-                        {lineSeries.map((item, k) => (
+                        {drawnLines.map((item, k) => (
                           <linearGradient key={item.key} id={gradientId(k)} x1="0" x2="0" y1="0" y2="1">
                             <stop offset="0" stopColor={colorOf(item)} stopOpacity={0.22} />
                             <stop offset="1" stopColor={colorOf(item)} stopOpacity={0.02} />
@@ -849,7 +894,7 @@ export function Chart({
                         ))}
                       </defs>
                     )}
-                    {lineSeries.map((item, k) => {
+                    {drawnLines.map((item, k) => {
                       const color = colorOf(item);
                       const top = data.map((_, i) => topOf(item, i));
                       const parts = spans.get(item.key);
@@ -881,49 +926,49 @@ export function Chart({
                             .join("");
                       }
                       return (
-                        <g
-                          key={item.key}
-                          className={cn("motion-lift", emphasis && emphasis !== item.key && "opacity-25")}
-                        >
-                          {area && (
+                        // A line leaving fades by how present it still is; the legend's emphasis eases inside.
+                        <g key={item.key} opacity={presenceOf(item)}>
+                          <g className={cn("motion-lift", emphasis && emphasis !== item.key && "opacity-25")}>
+                            {area && (
+                              <path
+                                data-slot="chart-area"
+                                d={area}
+                                fill={fill === "gradient" ? `url(#${gradientId(k)})` : color}
+                                fillOpacity={fill === "gradient" ? 1 : 0.1}
+                              />
+                            )}
+                            {item.previous && !parts && (
+                              <path
+                                d={linePath(drawn.map((row) => numberAt(row, item.previous)))}
+                                fill="none"
+                                stroke={color}
+                                strokeOpacity={0.45}
+                                strokeWidth={1.5}
+                                strokeDasharray="4 4"
+                                vectorEffect="non-scaling-stroke"
+                              />
+                            )}
                             <path
-                              data-slot="chart-area"
-                              d={area}
-                              fill={fill === "gradient" ? `url(#${gradientId(k)})` : color}
-                              fillOpacity={fill === "gradient" ? 1 : 0.1}
-                            />
-                          )}
-                          {item.previous && !parts && (
-                            <path
-                              d={linePath(drawn.map((row) => numberAt(row, item.previous)))}
-                              fill="none"
-                              stroke={color}
-                              strokeOpacity={0.45}
-                              strokeWidth={1.5}
-                              strokeDasharray="4 4"
-                              vectorEffect="non-scaling-stroke"
-                            />
-                          )}
-                          <path
-                            data-slot="chart-line"
-                            d={solid}
-                            fill="none"
-                            stroke={color}
-                            strokeWidth={2}
-                            strokeLinejoin="round"
-                            strokeLinecap="round"
-                            vectorEffect="non-scaling-stroke"
-                          />
-                          {tail.length > 0 && (
-                            <path
-                              d={`M${pt(tail[0].from)}${forward(tail)}`}
+                              data-slot="chart-line"
+                              d={solid}
                               fill="none"
                               stroke={color}
                               strokeWidth={2}
-                              strokeDasharray="4 4"
+                              strokeLinejoin="round"
+                              strokeLinecap="round"
                               vectorEffect="non-scaling-stroke"
                             />
-                          )}
+                            {tail.length > 0 && (
+                              <path
+                                d={`M${pt(tail[0].from)}${forward(tail)}`}
+                                fill="none"
+                                stroke={color}
+                                strokeWidth={2}
+                                strokeDasharray="4 4"
+                                vectorEffect="non-scaling-stroke"
+                              />
+                            )}
+                          </g>
                         </g>
                       );
                     })}
