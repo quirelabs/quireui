@@ -33,6 +33,10 @@ const keyNames: Record<string, [apple: string, other: string]> = {
   arrowright: ["→", "→"],
   tab: ["⇥", "Tab"],
   space: ["Space", "Space"],
+  home: ["Home", "Home"],
+  end: ["End", "End"],
+  pageup: ["PgUp", "PgUp"],
+  pagedown: ["PgDn", "PgDn"],
 };
 
 const keyName = (key: string, apple: boolean) => keyNames[key]?.[apple ? 0 : 1] ?? key.toUpperCase();
@@ -64,9 +68,7 @@ export function useShortcutKeys(shortcut?: string) {
   const apple = useIsApple();
   if (!shortcut) return [];
   const { key, mod, shift, alt } = parse(shortcut);
-  const mods = apple
-    ? [mod && "⌘", alt && "⌥", shift && "⇧"]
-    : [mod && "Ctrl", alt && "Alt", shift && "Shift"];
+  const mods = apple ? [mod && "⌘", alt && "⌥", shift && "⇧"] : [mod && "Ctrl", alt && "Alt", shift && "Shift"];
   return [...mods.filter((m): m is string => Boolean(m)), keyName(key, apple)];
 }
 
@@ -89,9 +91,7 @@ export function useAriaShortcut(shortcut?: string) {
   const { key, mod, shift, alt } = parse(shortcut);
   // aria-keyshortcuts uses KeyboardEvent.key names: "S", "Enter", "ArrowUp".
   const name = key.length === 1 ? key.toUpperCase() : (ariaKeyNames[key] ?? key);
-  return [mod && (apple ? "Meta" : "Control"), alt && "Alt", shift && "Shift", name]
-    .filter(Boolean)
-    .join("+");
+  return [mod && (apple ? "Meta" : "Control"), alt && "Alt", shift && "Shift", name].filter(Boolean).join("+");
 }
 
 function isTyping(target: EventTarget | null) {

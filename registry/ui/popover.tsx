@@ -11,7 +11,10 @@ export const PopoverClose = BasePopover.Close;
 
 const sizes = { sm: "w-56", md: "w-72", lg: "w-96", auto: "w-auto" };
 
-type PositionerProps = Pick<ComponentProps<typeof BasePopover.Positioner>, "side" | "align" | "sideOffset" | "alignOffset">;
+type PositionerProps = Pick<
+  ComponentProps<typeof BasePopover.Positioner>,
+  "side" | "align" | "sideOffset" | "alignOffset" | "anchor"
+>;
 
 export function PopoverContent({
   className,
@@ -20,6 +23,7 @@ export function PopoverContent({
   align = "center",
   sideOffset,
   alignOffset,
+  anchor,
   size = "md",
   arrow = false,
   onKeyDown,
@@ -38,6 +42,7 @@ export function PopoverContent({
         align={align}
         sideOffset={sideOffset ?? (arrow ? 10 : 6)}
         alignOffset={alignOffset}
+        anchor={anchor}
         arrowPadding={10}
         // Follows the trigger while scrolling and hides when it leaves view, keeping its state
         // for when it scrolls back, instead of floating over unrelated content.

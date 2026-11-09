@@ -656,6 +656,23 @@
 }
 
 /*
+ * Something that just changed, like a cell whose edit saved: a soft tint that fades away once.
+ * It plays from the keyboard too, since it answers the save rather than the key, and reduced
+ * motion keeps it, as it is only a fade. Remount the element to play it again.
+ */
+@keyframes qui-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@utility motion-flash {
+  animation: qui-flash 900ms var(--qui-ease-out) both;
+}
+
+/*
  * Emphasis on the mark being read: it lifts a little (a slice out, a bar up) while the rest step
  * back, eased rather than snapped. Set the lift itself as translate or scale.
  */

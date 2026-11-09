@@ -19,7 +19,10 @@ export function DropdownMenuGroup(props: ComponentProps<typeof Menu.Group>) {
   );
 }
 
-type PositionerProps = Pick<ComponentProps<typeof Menu.Positioner>, "side" | "align" | "sideOffset" | "alignOffset">;
+type PositionerProps = Pick<
+  ComponentProps<typeof Menu.Positioner>,
+  "side" | "align" | "sideOffset" | "alignOffset" | "anchor"
+>;
 
 export function DropdownMenuContent({
   className,
@@ -27,11 +30,19 @@ export function DropdownMenuContent({
   align = "start",
   sideOffset = 4,
   alignOffset,
+  anchor,
   ...props
 }: ComponentProps<typeof Menu.Popup> & PositionerProps) {
   return (
     <Menu.Portal>
-      <Menu.Positioner side={side} align={align} sideOffset={sideOffset} alignOffset={alignOffset} className="z-50">
+      <Menu.Positioner
+        side={side}
+        align={align}
+        sideOffset={sideOffset}
+        alignOffset={alignOffset}
+        anchor={anchor}
+        className="z-50"
+      >
         <Menu.Popup
           data-slot="dropdown-menu"
           className={cn(
