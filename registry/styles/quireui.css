@@ -751,6 +751,52 @@
 }
 
 /*
+ * Panels that open in place and push what is under them (accordion answers). Height may animate
+ * here because the room has to be made: it runs to the size Base UI measured while the content
+ * fades in, and closing is quicker than opening. Clipped up and down only, so focus rings at the
+ * sides stay whole. Instant from the keyboard; reduced motion keeps the fade and the height jumps.
+ */
+@utility motion-collapse {
+  height: var(--accordion-panel-height, var(--collapsible-panel-height, auto));
+  overflow-x: visible;
+  overflow-y: clip;
+  transition-property: height, opacity;
+  transition-duration: var(--qui-duration-slow);
+  transition-timing-function: var(--qui-ease-out);
+  &[data-starting-style],
+  &[data-ending-style] {
+    height: 0;
+    opacity: 0;
+  }
+  &[data-ending-style] {
+    transition-duration: var(--qui-duration-base);
+  }
+  :root[data-input="keyboard"] & {
+    transition-duration: 0ms;
+  }
+  :root[data-motion="reduced"] & {
+    transition-property: opacity;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity;
+  }
+}
+
+/* A caret that turns over when its panel opens, in step with motion-collapse. */
+@utility motion-turn {
+  transition-property: rotate;
+  transition-duration: var(--qui-duration-slow);
+  transition-timing-function: var(--qui-ease-out);
+  :root[data-input="keyboard"] &,
+  :root[data-motion="reduced"] & {
+    transition-duration: 0ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0ms;
+  }
+}
+
+/*
  * Notification badges. A real arrival is choreographed, all in scale, translate and opacity:
  * the avatar dips as if something landed (motion-notify-host); the badge squeezes out of the
  * avatar like a drop of liquid while two droplets fall back in behind it; it lands with a small
