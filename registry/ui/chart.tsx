@@ -402,7 +402,8 @@ export function Chart({
   const dates: number[] = [];
   for (let i = 0; i < count; i += every) dates.push(i);
   if (count > 1 && dates[dates.length - 1] !== last) {
-    if (last - dates[dates.length - 1] < every / 2) dates.pop();
+    // The last date always shows, so the one before gives way if it would sit closer than the rest.
+    if (last - dates[dates.length - 1] < every) dates.pop();
     dates.push(last);
   }
 
