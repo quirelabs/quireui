@@ -11,8 +11,11 @@ export type StepItem = {
   label: ReactNode;
   /** A quieter line under the label. Shown in the vertical layout. */
   description?: ReactNode;
-  /** `attention` marks a step with something to fix; `loading` one that is working. */
-  state?: "attention" | "loading";
+  /**
+   * `attention` marks a step with something to fix, `loading` one that is working, and `done`
+   * checks off the step someone is on, for the last step once it has finished.
+   */
+  state?: "attention" | "loading" | "done";
   /** Cannot be gone back to, like a payment that has been taken. */
   disabled?: boolean;
 };
