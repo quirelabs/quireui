@@ -844,6 +844,34 @@
       ]
     },
     {
+      "name": "date-range-picker",
+      "type": "registry:ui",
+      "title": "Date range picker",
+      "description": "A range you can type or pick: it reads \"last 7 days\", \"q3\" or \"oct 1-20\", with presets, ranges that roll with the calendar, a comparison period, and Apply when changes load data.",
+      "dependencies": [
+        "@phosphor-icons/react"
+      ],
+      "registryDependencies": [
+        "@quireui/foundation",
+        "@quireui/utils",
+        "@quireui/dates",
+        "@quireui/date-picker",
+        "@quireui/button",
+        "@quireui/input",
+        "@quireui/popover"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/date-range-picker.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "registry/ui/date-range.ts",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
       "name": "sidebar",
       "type": "registry:ui",
       "title": "Sidebar",
