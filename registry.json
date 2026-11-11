@@ -1108,6 +1108,45 @@
           "type": "registry:ui"
         }
       ]
+    },
+    {
+      "name": "steps",
+      "type": "registry:ui",
+      "title": "Steps",
+      "description": "Where someone is in a task of a few steps: visited steps can be gone back to, a step can ask for attention, and in a narrow space only the current step keeps its name.",
+      "dependencies": [
+        "@phosphor-icons/react"
+      ],
+      "registryDependencies": [
+        "@quireui/foundation",
+        "@quireui/utils"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/steps.tsx",
+          "type": "registry:ui"
+        }
+      ]
+    },
+    {
+      "name": "file-drop",
+      "type": "registry:ui",
+      "title": "File drop",
+      "description": "A place to hand over a file by dropping, choosing or pasting it, which turns away the wrong type or size and says why.",
+      "dependencies": [
+        "@phosphor-icons/react"
+      ],
+      "registryDependencies": [
+        "@quireui/foundation",
+        "@quireui/utils",
+        "@quireui/button"
+      ],
+      "files": [
+        {
+          "path": "registry/ui/file-drop.tsx",
+          "type": "registry:ui"
+        }
+      ]
     }
   ]
 }
