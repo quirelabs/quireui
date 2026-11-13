@@ -66,7 +66,7 @@ const indicators: Record<Variant, string> = {
     "data-[orientation=vertical]:top-0 data-[orientation=vertical]:right-0 data-[orientation=vertical]:bottom-auto data-[orientation=vertical]:left-auto data-[orientation=vertical]:h-[calc(var(--active-tab-height)-0.75rem)] data-[orientation=vertical]:w-0.5 data-[orientation=vertical]:translate-x-0 data-[orientation=vertical]:translate-y-[calc(var(--active-tab-top)+0.375rem)]",
   ),
   contained: cn(
-    "motion-indicator pointer-events-none absolute top-0 left-0 rounded-[calc(var(--radius-control)-0.125rem)] bg-surface-raised shadow-[0_0_0_1px_var(--qui-border)]",
+    "motion-indicator pointer-events-none absolute top-0 left-0 rounded-inset bg-surface-raised shadow-[0_0_0_1px_var(--qui-border)]",
     "h-(--active-tab-height) w-(--active-tab-width) translate-x-(--active-tab-left) translate-y-(--active-tab-top)",
   ),
 };
@@ -83,7 +83,7 @@ export function TabsTab({ className, ...props }: ComponentProps<typeof BaseTabs.
       data-slot="tabs-tab"
       className={cn(
         // Above the sliding marker; the label colour follows it.
-        "motion-control focus-ring relative z-[1] inline-flex shrink-0 cursor-default select-none items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-0.125rem)] whitespace-nowrap text-(length:--qui-text) font-medium text-fg-muted hover:text-fg data-[active]:text-fg",
+        "motion-control focus-ring relative z-[1] inline-flex shrink-0 cursor-default select-none items-center justify-center gap-1.5 rounded-inset whitespace-nowrap text-body font-medium text-fg-muted hover:text-fg data-[active]:text-fg",
         "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
         tabs[variant],
         className,
@@ -107,7 +107,7 @@ export function TabsPanel({ className, ...props }: ComponentProps<typeof BaseTab
 export function TabsCount({ className, ...props }: ComponentProps<"span">) {
   return (
     <span
-      className={cn("nums rounded-[4px] bg-surface-hover px-1 text-[0.75em] leading-[1.5] font-medium text-fg-muted", className)}
+      className={cn("nums rounded-mark bg-surface-hover px-1 text-[0.75em] leading-[1.5] font-medium text-fg-muted", className)}
       {...props}
     />
   );

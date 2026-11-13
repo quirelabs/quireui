@@ -235,9 +235,9 @@ export function StatCard({
         {loading ? (
           <SkeletonText className="w-2/5 min-w-20" />
         ) : error ? (
-          <span className="text-(length:--qui-text) font-normal tracking-normal text-fg-muted">{labels.failed}</span>
+          <span className="text-body font-normal tracking-normal text-fg-muted">{labels.failed}</span>
         ) : blank ? (
-          <span className="text-(length:--qui-text) font-normal tracking-normal text-fg-muted">{labels.noData}</span>
+          <span className="text-body font-normal tracking-normal text-fg-muted">{labels.noData}</span>
         ) : typeof shown === "number" ? (
           <Figure value={shown} text={text(shown)} still={Boolean(point)} animate={animate} />
         ) : (
@@ -247,13 +247,13 @@ export function StatCard({
 
       {/* A fixed row, with the delta under the value, so scrubbing never pushes anything sideways. */}
       {(delta !== undefined || period || charted || loading || (error && onRetry)) && (
-        <div className="flex min-h-5 items-center gap-1.5 text-[calc(var(--qui-text)-0.0625rem)] text-fg-muted">
+        <div className="flex min-h-5 items-center gap-1.5 text-small text-fg-muted">
           {loading && <SkeletonText className="w-3/5" />}
           {error && onRetry && (
             <button
               type="button"
               onClick={onRetry}
-              className="focus-ring relative z-[1] rounded-sm text-fg underline underline-offset-2"
+              className="focus-ring relative z-[1] rounded-mark text-fg underline underline-offset-2"
             >
               {labels.retry}
             </button>
@@ -297,7 +297,7 @@ export function StatCard({
               size="sm"
               thresholds={false}
               aria-label={labels.goal(reached, text(goal))}
-              className="mt-2 flex-col-reverse gap-1.5 [&>div:first-child]:text-[calc(var(--qui-text)-0.0625rem)]"
+              className="mt-2 flex-col-reverse gap-1.5 [&>div:first-child]:text-small"
               valueLabel={labels.goal(reached, text(goal))}
             />
           )

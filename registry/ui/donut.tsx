@@ -263,7 +263,7 @@ export function Donut({
       <span
         data-slot="donut-change"
         className={cn(
-          "nums inline-flex shrink-0 items-center gap-0.5 text-xs [&_svg]:size-3",
+          "nums inline-flex shrink-0 items-center gap-0.5 text-caption [&_svg]:size-3",
           change > 0 ? "text-success" : "text-danger",
         )}
       >
@@ -415,17 +415,17 @@ export function Donut({
         {center ? (
           center(point)
         ) : !total ? (
-          <span className="text-(length:--qui-text) text-fg-subtle">{labels.noData}</span>
+          <span className="text-body text-fg-subtle">{labels.noData}</span>
         ) : current ? (
           <>
-            <span className="max-w-full truncate text-xs text-fg-muted">{current.name}</span>
+            <span className="max-w-full truncate text-caption text-fg-muted">{current.name}</span>
             <span className="nums text-xl leading-7 font-semibold tracking-tight">{text(current.value)}</span>
-            <span className="nums flex items-center gap-1.5 text-xs text-fg-subtle">
+            <span className="nums flex items-center gap-1.5 text-caption text-fg-subtle">
               {labels.ofTotal(percent(share(current)))}
               {movement(current)}
             </span>
             {current.members && (
-              <span className="max-w-full truncate text-xs text-fg-subtle">{summary(current.members)}</span>
+              <span className="max-w-full truncate text-caption text-fg-subtle">{summary(current.members)}</span>
             )}
           </>
         ) : (
@@ -433,7 +433,7 @@ export function Donut({
             <span className="nums text-2xl leading-8 font-semibold tracking-tight">
               <Figure value={total} text={text(total)} animate={animate} />
             </span>
-            <span className="text-xs text-fg-muted">{labels.total}</span>
+            <span className="text-caption text-fg-muted">{labels.total}</span>
           </>
         )}
       </div>
@@ -485,14 +485,14 @@ export function Donut({
                     onBlur={() => setActive(null)}
                     title={slice.members?.join(", ")}
                     className={cn(
-                      "focus-ring motion-control flex h-(--qui-item-h) w-full items-center gap-3 rounded-[4px] px-2 text-left text-(length:--qui-text) hover:bg-surface-hover",
+                      "focus-ring motion-control flex h-(--qui-item-h) w-full items-center gap-3 rounded-mark px-2 text-left text-body hover:bg-surface-hover",
                       current?.name === slice.name && "bg-surface-hover",
                       off && "text-fg-subtle line-through",
                     )}
                   >
                     <span
                       aria-hidden
-                      className="size-2.5 shrink-0 rounded-[2px]"
+                      className="size-2.5 shrink-0 rounded-hair"
                       style={{ background: off ? "var(--qui-border-strong)" : slice.color }}
                     />
                     <span className="min-w-0 flex-1 truncate">

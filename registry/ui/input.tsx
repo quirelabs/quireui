@@ -64,7 +64,7 @@ export function Input({
         }
       }}
       className={cn(
-        "motion-control group flex h-(--qui-control-h) w-full min-w-0 cursor-text items-center gap-2 rounded-control border border-border-strong bg-surface px-(--qui-control-px) text-(length:--qui-text) text-fg",
+        "motion-control group flex h-(--qui-control-h) w-full min-w-0 cursor-text items-center gap-2 rounded-control border border-border-strong bg-surface px-(--qui-control-px) text-body text-fg",
         "hover:border-fg-subtle focus-within:border-ring focus-within:ring-1 focus-within:ring-ring",
         // Invalid wins over focus, so the error stays visible while it is being fixed.
         "has-[[aria-invalid=true]]:border-danger has-[[data-invalid]]:border-danger",
@@ -103,7 +103,7 @@ export function Input({
             <kbd
               data-swap={filled ? "out" : undefined}
               aria-hidden
-              className="motion-swap pointer-events-none col-start-1 row-start-1 rounded-sm border border-border px-1.5 font-sans text-[0.75em] leading-[1.6] text-fg-subtle"
+              className="motion-swap pointer-events-none col-start-1 row-start-1 rounded-mark border border-border px-1.5 font-sans text-[0.75em] leading-[1.6] text-fg-subtle"
             >
               {keys}
             </kbd>
@@ -116,7 +116,7 @@ export function Input({
               data-swap={filled && !disabled ? undefined : "out"}
               tabIndex={filled && !disabled ? undefined : -1}
               aria-hidden={filled && !disabled ? undefined : true}
-              className="motion-swap focus-ring col-start-1 row-start-1 grid size-5 place-items-center rounded-sm text-fg-subtle hover:bg-surface-hover hover:text-fg data-[swap=out]:pointer-events-none [&_svg]:size-3.5"
+              className="motion-swap focus-ring col-start-1 row-start-1 grid size-5 place-items-center rounded-mark text-fg-subtle hover:bg-surface-hover hover:text-fg data-[swap=out]:pointer-events-none [&_svg]:size-3.5"
             >
               <XIcon />
             </button>

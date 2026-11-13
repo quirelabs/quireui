@@ -17,9 +17,9 @@ import { cn } from "@/registry/lib/cn";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/registry/ui/tooltip";
 
 const sizes = {
-  sm: "h-[calc(var(--qui-control-h)-0.5rem)] px-2 text-[calc(var(--qui-text)-0.0625rem)] [&_svg]:size-3.5 data-[icon]:w-[calc(var(--qui-control-h)-0.5rem)]",
-  md: "h-[calc(var(--qui-control-h)-0.25rem)] px-2.5 text-(length:--qui-text) [&_svg]:size-4 data-[icon]:w-[calc(var(--qui-control-h)-0.25rem)]",
-  lg: "h-[calc(var(--qui-control-h)+0.25rem)] px-3 text-(length:--qui-text) [&_svg]:size-4 data-[icon]:w-[calc(var(--qui-control-h)+0.25rem)]",
+  sm: "h-[calc(var(--qui-control-h)-0.5rem)] px-2 text-small [&_svg]:size-3.5 data-[icon]:w-[calc(var(--qui-control-h)-0.5rem)]",
+  md: "h-[calc(var(--qui-control-h)-0.25rem)] px-2.5 text-body [&_svg]:size-4 data-[icon]:w-[calc(var(--qui-control-h)-0.25rem)]",
+  lg: "h-[calc(var(--qui-control-h)+0.25rem)] px-3 text-body [&_svg]:size-4 data-[icon]:w-[calc(var(--qui-control-h)+0.25rem)]",
 } as const;
 type Size = keyof typeof sizes;
 const SizeContext = createContext<Size>("md");
@@ -101,7 +101,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
             <span
               aria-hidden
               className={cn(
-                "motion-indicator pointer-events-none absolute top-0 left-0 rounded-[calc(var(--radius-control)-0.125rem)] bg-surface-raised shadow-[0_0_0_1px_var(--qui-border)]",
+                "motion-indicator pointer-events-none absolute top-0 left-0 rounded-inset bg-surface-raised shadow-[0_0_0_1px_var(--qui-border)]",
                 "h-(--marker-h) w-(--marker-w) translate-x-(--marker-x) translate-y-(--marker-y)",
                 !marker.ready && "opacity-0",
               )}
@@ -180,7 +180,7 @@ export function ToggleGroupItem({ label, className, children, ...props }: Toggle
       aria-label={iconOnly && typeof label === "string" ? label : undefined}
       className={cn(
         // Above the marker; the label colour follows it.
-        "motion-control focus-ring relative z-[1] inline-flex shrink-0 cursor-default select-none items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-0.125rem)] whitespace-nowrap font-medium text-fg-muted",
+        "motion-control focus-ring relative z-[1] inline-flex shrink-0 cursor-default select-none items-center justify-center gap-1.5 rounded-inset whitespace-nowrap font-medium text-fg-muted",
         "hover:text-fg data-[pressed]:text-fg",
         // A chosen segment is raised out of the track; a toggle that is on is pressed in.
         multiple

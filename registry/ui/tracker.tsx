@@ -231,10 +231,10 @@ export function Tracker({
       className={cn("flex flex-col gap-2", className)}
       {...props}
     >
-      <div className="flex min-h-5 items-baseline justify-between gap-3 text-(length:--qui-text)">
+      <div className="flex min-h-5 items-baseline justify-between gap-3 text-body">
         <span className="truncate font-medium">{label}</span>
         {/* The uptime at rest, or the period being read; one line either way, so nothing moves. */}
-        <span aria-hidden className="nums shrink-0 text-[calc(var(--qui-text)-0.0625rem)] text-fg-muted">
+        <span aria-hidden className="nums shrink-0 text-small text-fg-muted">
           {current ? (
             <>
               {current.label} · <span className="text-fg">{statusOf(current).label}</span>
@@ -249,9 +249,9 @@ export function Tracker({
       </div>
 
       {loading ? (
-        <Skeleton className="h-8 rounded-[2px]" />
+        <Skeleton className="h-8 rounded-hair" />
       ) : !periods.length ? (
-        <div className="grid h-8 place-items-center rounded-[2px] border border-dashed border-border text-xs text-fg-subtle">
+        <div className="grid h-8 place-items-center rounded-hair border border-dashed border-border text-caption text-fg-subtle">
           {labels.noData}
         </div>
       ) : (
@@ -271,7 +271,7 @@ export function Tracker({
           onPointerDown={(event) => setActive(at(event.clientX, event.currentTarget).label)}
           onPointerLeave={() => setActive(null)}
           onClick={(event) => onPick?.(at(event.clientX, event.currentTarget).label)}
-          className={cn("focus-ring motion-arrive flex h-8 touch-pan-y rounded-[2px]", onPick && "cursor-pointer")}
+          className={cn("focus-ring motion-arrive flex h-8 touch-pan-y rounded-hair", onPick && "cursor-pointer")}
           style={{ gap: GAP, "--arrive-from": "0 4px" } as CSSProperties}
         >
           {shown.map((period) => (
@@ -280,7 +280,7 @@ export function Tracker({
               aria-hidden
               data-status={statusOf(period).key}
               // The bar being read stands a little taller; the rest step back.
-              className={cn("motion-lift min-w-0 flex-1 rounded-[2px]", current && current !== period && "opacity-40")}
+              className={cn("motion-lift min-w-0 flex-1 rounded-hair", current && current !== period && "opacity-40")}
               style={{ background: colorOf(statusOf(period)), scale: current === period ? "1 1.15" : "1" }}
             />
           ))}
@@ -288,7 +288,7 @@ export function Tracker({
       )}
 
       {/* At rest the span and the legend; while reading, that period's incidents. */}
-      <div aria-hidden className="flex min-h-4 items-center gap-3 text-xs text-fg-muted">
+      <div aria-hidden className="flex min-h-4 items-center gap-3 text-caption text-fg-muted">
         {current ? (
           <span className="truncate">
             {current.incidents?.length
@@ -302,7 +302,7 @@ export function Tracker({
               <span data-slot="tracker-legend" className="flex min-w-0 flex-1 flex-wrap justify-center gap-x-3">
                 {used.map(({ status, periods: days }) => (
                   <span key={status.key} className="flex items-center gap-1.5 whitespace-nowrap">
-                    <span className="size-2 rounded-[2px]" style={{ background: colorOf(status) }} />
+                    <span className="size-2 rounded-hair" style={{ background: colorOf(status) }} />
                     {status.label}
                     <span className="nums text-fg-subtle">{days}</span>
                   </span>

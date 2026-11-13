@@ -188,9 +188,9 @@ export function ActivityHeatmap({
         {...props}
       >
         {loading ? (
-          <Skeleton className="h-36 w-full rounded-[4px]" />
+          <Skeleton className="h-36 w-full rounded-mark" />
         ) : (
-          <div className="grid min-h-24 place-items-center text-(length:--qui-text) text-fg-subtle">
+          <div className="grid min-h-24 place-items-center text-body text-fg-subtle">
             {labels.noData}
           </div>
         )}
@@ -351,7 +351,7 @@ export function ActivityHeatmap({
       }
       {...props}
     >
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[calc(var(--qui-text)-0.0625rem)]">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small">
         <span className="nums font-medium">{labels.total(counted(total))}</span>
         {streaks && (
           <span className="nums text-fg-muted">
@@ -382,7 +382,7 @@ export function ActivityHeatmap({
           orientation="horizontal"
           // A slim bar that shows on hover or while scrolling, and a soft fade on an edge with more weeks.
           className={cn(
-            "min-w-0 rounded-sm",
+            "min-w-0 rounded-mark",
             "has-[[role=grid]:focus-visible]:outline-2 has-[[role=grid]:focus-visible]:outline-offset-2 has-[[role=grid]:focus-visible]:outline-ring",
           )}
           viewportClassName={cn(
@@ -456,7 +456,7 @@ export function ActivityHeatmap({
               <span
                 key={`${month.column}-${month.name}`}
                 aria-hidden
-                className="text-xs leading-4 whitespace-nowrap text-fg-muted"
+                className="text-caption leading-4 whitespace-nowrap text-fg-muted"
                 style={{ gridRow: 1, gridColumn: `${month.column + 1} / span 3` }}
               >
                 {month.name}
@@ -488,7 +488,7 @@ export function ActivityHeatmap({
                         data-level={step}
                         className={cn(
                           // Colours ease to new data; other levels fade when one is picked out.
-                          "motion-tint rounded-[2px]",
+                          "motion-tint rounded-hair",
                           !lit && "opacity-25",
                           date === reading && !range && "outline-2 -outline-offset-1 outline-fg",
                         )}
@@ -527,7 +527,7 @@ export function ActivityHeatmap({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-fg-muted">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-caption text-fg-muted">
         {/* What the pointer or the keys are on; the cells tell screen readers the same. */}
         <span aria-hidden className="nums min-h-4 text-fg">
           {readout}
@@ -544,7 +544,7 @@ export function ActivityHeatmap({
               onClick={() => setLevel(level === step ? null : step)}
               onPointerEnter={() => setLevel(step)}
               onPointerLeave={() => setLevel(null)}
-              className="focus-ring size-3 rounded-[2px]"
+              className="focus-ring size-3 rounded-hair"
               style={{ background: fill(step) }}
             />
           ))}

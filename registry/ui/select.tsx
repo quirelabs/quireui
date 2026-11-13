@@ -7,9 +7,9 @@ import { cn } from "@/registry/lib/cn";
 
 // Same heights as Button and Input, so a select sits flush in a toolbar or a form row.
 const sizes = {
-  sm: "h-[calc(var(--qui-control-h)-0.25rem)] gap-1.5 px-2.5 text-[calc(var(--qui-text)-0.0625rem)]",
-  md: "h-(--qui-control-h) gap-2 px-(--qui-control-px) text-(length:--qui-text)",
-  lg: "h-[calc(var(--qui-control-h)+0.5rem)] gap-2 px-4 text-(length:--qui-text)",
+  sm: "h-[calc(var(--qui-control-h)-0.25rem)] gap-1.5 px-2.5 text-small",
+  md: "h-(--qui-control-h) gap-2 px-(--qui-control-px) text-body",
+  lg: "h-[calc(var(--qui-control-h)+0.5rem)] gap-2 px-4 text-body",
 } as const;
 
 // The open list lines its text up with the trigger's, so items inset by the trigger's padding
@@ -20,9 +20,9 @@ const insets = {
   lg: "pl-3",
 } as const;
 const itemText = {
-  sm: "text-[calc(var(--qui-text)-0.0625rem)]",
-  md: "text-(length:--qui-text)",
-  lg: "text-(length:--qui-text)",
+  sm: "text-small",
+  md: "text-body",
+  lg: "text-body",
 } as const;
 
 type Size = keyof typeof sizes;
@@ -136,7 +136,7 @@ const scrollArrow = (edge: string) =>
 
 // No hover transition on items: highlight must track the pointer and arrow keys 1:1.
 const item =
-  "relative flex h-(--qui-item-h) cursor-default select-none items-center gap-2 rounded-md pr-8 outline-none data-[highlighted]:bg-surface-hover data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-fg-muted";
+  "relative flex h-(--qui-item-h) cursor-default select-none items-center gap-2 rounded-inset pr-8 outline-none data-[highlighted]:bg-surface-hover data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-fg-muted";
 
 export function SelectItem({ className, children, ...props }: ComponentProps<typeof BaseSelect.Item>) {
   const size = use(SizeContext);
@@ -154,7 +154,7 @@ export function SelectLabel({ className, ...props }: ComponentProps<typeof BaseS
   const size = use(SizeContext);
   return (
     <BaseSelect.GroupLabel
-      className={cn("pt-1.5 pr-2 pb-1 text-xs font-medium text-fg-subtle", insets[size], className)}
+      className={cn("pt-1.5 pr-2 pb-1 text-caption font-medium text-fg-subtle", insets[size], className)}
       {...props}
     />
   );

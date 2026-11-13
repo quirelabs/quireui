@@ -19,7 +19,7 @@ export function Separator({ orientation = "horizontal", label, align = "center",
       <div
         data-slot="separator"
         className={cn(
-          "flex items-center gap-3 text-xs text-fg-subtle",
+          "flex items-center gap-3 text-caption text-fg-subtle",
           align === "start" && "font-medium tracking-wide",
           className,
         )}

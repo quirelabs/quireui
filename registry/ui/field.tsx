@@ -19,7 +19,7 @@ export function FieldLabel({ className, ...props }: ComponentProps<typeof BaseFi
 }
 
 export function FieldDescription({ className, ...props }: ComponentProps<typeof BaseField.Description>) {
-  return <BaseField.Description className={cn("text-xs text-fg-muted", className)} {...props} />;
+  return <BaseField.Description className={cn("text-caption text-fg-muted", className)} {...props} />;
 }
 
 // Browser messages are long and wrap, which would break the reserved line. These stay short.
@@ -82,7 +82,7 @@ export function FieldError({
     setFromControl(messagesFor(field?.querySelector("input, textarea") ?? null));
   }, []);
 
-  const errorClass = cn("motion-message text-xs leading-4 text-danger", className);
+  const errorClass = cn("motion-message text-caption leading-4 text-danger", className);
   const all = { ...defaultMessages, ...fromControl, ...messages };
   return (
     // Several checks can fail at once; only the first message shows.

@@ -11,7 +11,7 @@ export function Card({ className, ...props }: ComponentProps<"section">) {
       data-slot="card"
       className={cn(
         // A card with a CardLink is one target: it lifts its border on hover and rings on focus.
-        "relative flex flex-col overflow-hidden rounded-float border border-border bg-surface text-(length:--qui-text)",
+        "relative flex flex-col overflow-hidden rounded-float border border-border bg-surface text-body",
         "motion-control has-[[data-slot=card-link]:hover]:border-border-strong",
         "has-[[data-slot=card-link]:focus-visible]:outline-2 has-[[data-slot=card-link]:focus-visible]:outline-offset-2 has-[[data-slot=card-link]:focus-visible]:outline-ring",
         className,

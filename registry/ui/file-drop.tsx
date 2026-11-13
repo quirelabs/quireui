@@ -225,7 +225,7 @@ export function FileDrop({
       }}
       onDrop={onDrop}
       className={cn(
-        "motion-control flex rounded-float border border-dashed border-border-strong bg-surface text-(length:--qui-text) leading-5 text-fg",
+        "motion-control flex rounded-float border border-dashed border-border-strong bg-surface text-body leading-5 text-fg",
         "data-[dragging]:border-fg data-[dragging]:bg-surface-hover data-[disabled]:opacity-50",
         small
           ? "flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5"
@@ -246,12 +246,12 @@ export function FileDrop({
       <div className={cn("min-w-0", small && "flex-1")}>
         <p className="font-medium">{title ?? labels.title}</p>
         {description && (
-          <p id={hint} className={cn("text-fg-muted", small ? "text-xs" : "mt-1")}>
+          <p id={hint} className={cn("text-fg-muted", small ? "text-caption" : "mt-1")}>
             {description}
           </p>
         )}
         {refused.length > 0 && (
-          <div role="alert" className={cn("text-danger", small ? "text-xs" : "mt-2")}>
+          <div role="alert" className={cn("text-danger", small ? "text-caption" : "mt-2")}>
             {refused.slice(0, 3).map((rejection) => (
               <p key={`${rejection.file.name}:${rejection.reason}`}>{rejection.message}</p>
             ))}

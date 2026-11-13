@@ -58,7 +58,7 @@ export function DropdownMenuContent({
 
 // No hover transition on items: highlight must track the pointer and arrow keys 1:1.
 const item =
-  "flex h-(--qui-item-h) cursor-default select-none items-center gap-2 rounded-md px-2 text-(length:--qui-text) outline-none data-[highlighted]:bg-surface-hover data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-fg-muted";
+  "flex h-(--qui-item-h) cursor-default select-none items-center gap-2 rounded-inset px-2 text-body outline-none data-[highlighted]:bg-surface-hover data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-fg-muted";
 
 export function DropdownMenuItem({
   className,
@@ -106,7 +106,7 @@ export function DropdownMenuRadioItem({ className, children, ...props }: Compone
 }
 
 export function DropdownMenuLabel({ className, ...props }: ComponentProps<typeof Menu.GroupLabel>) {
-  const classes = cn("px-2 pt-1.5 pb-1 text-xs font-medium text-fg-subtle", className);
+  const classes = cn("px-2 pt-1.5 pb-1 text-caption font-medium text-fg-subtle", className);
   // Inside a group it labels the group for screen readers; outside one it is a plain caption.
   if (use(InGroupContext)) return <Menu.GroupLabel className={classes} {...props} />;
   const { render: _render, ...rest } = props;
@@ -118,5 +118,5 @@ export function DropdownMenuSeparator({ className, ...props }: ComponentProps<ty
 }
 
 export function DropdownMenuShortcut({ className, ...props }: ComponentProps<"kbd">) {
-  return <kbd className={cn("ml-auto pl-4 font-sans text-xs tracking-wide text-fg-subtle", className)} {...props} />;
+  return <kbd className={cn("ml-auto pl-4 font-sans text-caption tracking-wide text-fg-subtle", className)} {...props} />;
 }

@@ -51,7 +51,7 @@ export type StepsProps = Omit<ComponentProps<"nav">, "children" | "onChange"> & 
 
 // The marker follows the density, a little smaller than a row.
 const marker =
-  "nums grid size-[calc(var(--qui-item-h)-0.75rem)] shrink-0 place-items-center rounded-full border text-[calc(var(--qui-text)-0.1875rem)] leading-none [&_svg]:size-[calc(var(--qui-text)-0.125rem)]";
+  "nums grid size-[calc(var(--qui-item-h)-0.75rem)] shrink-0 place-items-center rounded-full border text-micro leading-none [&_svg]:size-[calc(var(--qui-text)-0.125rem)]";
 
 /**
  * Where someone is in a task with a few steps in a row, like an import or a checkout. Steps
@@ -85,7 +85,7 @@ export function Steps({
       data-orientation={orientation}
       aria-label={label}
       // The steps read their own width, not the window's, so they fold inside a narrow panel too.
-      className={cn("@container/steps w-full text-(length:--qui-text) leading-5 text-fg", className)}
+      className={cn("@container/steps w-full text-body leading-5 text-fg", className)}
       {...props}
     >
       <ol className={cn("flex", vertical ? "flex-col" : "items-center")}>
@@ -102,7 +102,7 @@ export function Steps({
                 className={cn(
                   marker,
                   state === "attention"
-                    ? "border-danger text-danger"
+                    ? "border-warning text-warning"
                     : current
                       ? "border-primary bg-primary text-primary-fg"
                       : done || i <= furthest
@@ -136,7 +136,7 @@ export function Steps({
                   {step.label}
                 </span>
                 {vertical && step.description && (
-                  <span className="mt-0.5 text-[calc(var(--qui-text)-0.0625rem)] text-fg-muted">
+                  <span className="mt-0.5 text-small text-fg-muted">
                     {step.description}
                   </span>
                 )}

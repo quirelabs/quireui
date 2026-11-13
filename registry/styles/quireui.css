@@ -115,6 +115,11 @@
   color-scheme: dark;
 }
 
+/* Shape. The one radius; controls, floating layers and small marks all derive from it. */
+:root {
+  --qui-radius: 0.5rem;
+}
+
 /* Density. Set data-density on any container; descendants resize without new classes. */
 :root,
 [data-density="default"] {
@@ -180,8 +185,21 @@
   --color-ring: var(--qui-ring);
   --color-backdrop: var(--qui-backdrop);
   --shadow-float: var(--qui-shadow-float);
-  --radius-control: 0.5rem;
-  --radius-float: 0.75rem;
+  /* Shape: one radius, and the steps derived from it. */
+  --radius-control: var(--qui-radius);
+  --radius-float: calc(var(--qui-radius) * 1.5);
+  /* Something inside a control or a floating layer: a menu item, a tab, a badge. */
+  --radius-inset: max(0px, calc(var(--qui-radius) - 0.125rem));
+  /* A small mark: a checkbox, a chip, a bar. Capped, so a checkbox never reads as a radio. */
+  --radius-mark: min(calc(var(--qui-radius) * 0.5), 0.3125rem);
+  /* The smallest marks: a heatmap cell, a tracker bar. */
+  --radius-hair: min(calc(var(--qui-radius) * 0.25), 0.1875rem);
+  /* Type: every step is the density's text size less a little, so all of it follows density. */
+  --text-body: var(--qui-text);
+  --text-small: calc(var(--qui-text) - 0.0625rem);
+  --text-caption: calc(var(--qui-text) - 0.125rem);
+  --text-caption--line-height: calc(4 / 3);
+  --text-micro: max(0.625rem, calc(var(--qui-text) - 0.1875rem));
 }
 
 /*

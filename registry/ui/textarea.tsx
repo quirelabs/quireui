@@ -47,7 +47,7 @@ export function Textarea({ className, minRows = 3, maxRows = 12, style, onInput,
         } as CSSProperties
       }
       className={cn(
-        "motion-control w-full min-w-0 resize-none rounded-control border border-border-strong bg-surface px-(--qui-control-px) py-(--qui-textarea-py) text-(length:--qui-text) leading-normal text-fg [--qui-textarea-py:0.375rem] [field-sizing:content]",
+        "motion-control w-full min-w-0 resize-none rounded-control border border-border-strong bg-surface px-(--qui-control-px) py-(--qui-textarea-py) text-body leading-normal text-fg [--qui-textarea-py:0.375rem] [field-sizing:content]",
         "placeholder:text-fg-subtle hover:border-fg-subtle",
         "outline-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring",
         "disabled:cursor-not-allowed disabled:opacity-50",

@@ -148,7 +148,7 @@ export function BarList({
         {Array.from({ length: Math.min(limit ?? visible ?? 5, 5) }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: placeholders never reorder
           <div key={i} className="flex h-(--qui-item-h) items-center gap-3">
-            <Skeleton className="h-full rounded-[4px]" style={{ width: `${88 - i * 14}%` }} />
+            <Skeleton className="h-full rounded-mark" style={{ width: `${88 - i * 14}%` }} />
             <SkeletonText className="ml-auto w-10" />
           </div>
         ))}
@@ -160,7 +160,7 @@ export function BarList({
     return (
       <div
         data-slot="bar-list"
-        className={cn("grid min-h-24 place-items-center text-(length:--qui-text) text-fg-subtle", className)}
+        className={cn("grid min-h-24 place-items-center text-body text-fg-subtle", className)}
         {...props}
       >
         {labels.noData}
@@ -183,7 +183,7 @@ export function BarList({
             href={item.href}
             aria-label={labels.open(item.name)}
             className={cn(
-              "focus-ring motion-fade relative z-[1] flex size-5 shrink-0 items-center justify-center rounded-sm text-fg-muted opacity-0 hover:text-fg [&_svg]:size-3.5",
+              "focus-ring motion-fade relative z-[1] flex size-5 shrink-0 items-center justify-center rounded-mark text-fg-muted opacity-0 hover:text-fg [&_svg]:size-3.5",
               "group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
             )}
           >
@@ -195,10 +195,10 @@ export function BarList({
             {/* The bar sits behind the name only, so the numbers line up in their own columns. */}
             <span className="relative flex min-w-0 flex-1 items-center gap-2 px-2">
               {/* Full width and slid into place, so a new value glides there and the corners stay round. */}
-              <span aria-hidden className="absolute inset-0 overflow-hidden rounded-[4px]">
+              <span aria-hidden className="absolute inset-0 overflow-hidden rounded-mark">
                 <span
                   data-slot="bar-list-bar"
-                  className="motion-fill absolute inset-0 rounded-[4px]"
+                  className="motion-fill absolute inset-0 rounded-mark"
                   style={{
                     translate: `${(max ? item.value / max : 0) * 100 - 100}% 0`,
                     // The chosen row's bar is a step darker, beside its bolder name.
@@ -224,7 +224,7 @@ export function BarList({
               <span
                 aria-hidden={hide}
                 className={cn(
-                  "nums flex shrink-0 items-center gap-0.5 text-xs [&_svg]:size-3",
+                  "nums flex shrink-0 items-center gap-0.5 text-caption [&_svg]:size-3",
                   (change as number) > 0 ? "text-success" : "text-danger",
                 )}
               >
@@ -244,7 +244,7 @@ export function BarList({
           </>
         );
         const row = cn(
-          "flex h-(--qui-item-h) w-full items-center gap-3 rounded-[4px] text-left text-(length:--qui-text)",
+          "flex h-(--qui-item-h) w-full items-center gap-3 rounded-mark text-left text-body",
           chosen && "font-medium",
         );
         const interactive = cn(row, "focus-ring motion-control hover:bg-surface-hover");
@@ -272,7 +272,7 @@ export function BarList({
                 aria-pressed={chosen}
                 aria-label={spoken}
                 onClick={() => onSelect(item.name)}
-                className="focus-ring absolute inset-0 rounded-[4px]"
+                className="focus-ring absolute inset-0 rounded-mark"
               />
               {/* After the button, so the link inside the row paints above it. */}
               <div
@@ -302,7 +302,7 @@ export function BarList({
       })}
     </ul>
   ) : (
-    <p className="grid min-h-16 place-items-center text-(length:--qui-text) text-fg-subtle">
+    <p className="grid min-h-16 place-items-center text-body text-fg-subtle">
       {labels.noMatches(query.trim())}
     </p>
   );
@@ -333,7 +333,7 @@ export function BarList({
           aria-hidden
           data-slot="bar-list-headings"
           // Lined up with the columns; a scrolling list keeps its scroll bar's lane on the right.
-          className={cn("flex items-center gap-3 text-xs text-fg-muted", scrolls && "pr-2")}
+          className={cn("flex items-center gap-3 text-caption text-fg-muted", scrolls && "pr-2")}
         >
           <span className="min-w-0 flex-1 truncate px-2">{headings.name}</span>
           <span className="w-16 shrink-0 text-right">{headings.value}</span>
@@ -362,7 +362,7 @@ export function BarList({
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="focus-ring motion-control self-start rounded-sm px-2 text-[calc(var(--qui-text)-0.0625rem)] text-fg-muted hover:text-fg"
+          className="focus-ring motion-control self-start rounded-mark px-2 text-small text-fg-muted hover:text-fg"
         >
           {open ? labels.less : labels.more(found.length)}
         </button>

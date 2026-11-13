@@ -1,3 +1,4 @@
+import { CheckCircleIcon, CircleDashedIcon, InfoIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import type { ComponentProps } from "react";
 import { cn } from "@/registry/lib/cn";
 
@@ -10,6 +11,16 @@ const tones = {
   info: "[--tone:var(--qui-info)]",
 } as const;
 
+// Each tone has its own shape too, so a status never rests on colour alone: a check, a triangle
+// for a warning, a circled mark for something wrong.
+const marks = {
+  neutral: <CircleDashedIcon aria-hidden weight="bold" />,
+  success: <CheckCircleIcon aria-hidden weight="fill" />,
+  warning: <WarningIcon aria-hidden weight="fill" />,
+  danger: <WarningCircleIcon aria-hidden weight="fill" />,
+  info: <InfoIcon aria-hidden weight="fill" />,
+} as const;
+
 const variants = {
   soft: "border-[color-mix(in_oklab,var(--tone)_24%,transparent)] bg-[color-mix(in_oklab,var(--tone)_11%,var(--qui-surface))] text-[color-mix(in_oklab,var(--tone)_78%,var(--qui-fg))]",
   // The tone shows only in the dot or icon: for dense tables, where a column of tints gets loud.
@@ -18,8 +29,8 @@ const variants = {
 
 // Sized from the text token, so badges follow density without becoming control-sized.
 const sizes = {
-  sm: "h-[calc(var(--qui-text)+0.25rem)] gap-1 px-1.5 text-[calc(var(--qui-text)-0.1875rem)] has-[>svg:first-child]:pl-1 has-[>[data-badge-dot]]:pl-1.5 [&_svg]:size-3",
-  md: "h-[calc(var(--qui-text)+0.5rem)] gap-1.5 px-2 text-[calc(var(--qui-text)-0.125rem)] has-[>svg:first-child]:pl-1.5 has-[>[data-badge-dot]]:pl-2 [&_svg]:size-3.5",
+  sm: "h-[calc(var(--qui-text)+0.25rem)] gap-1 px-1.5 text-micro has-[>svg:first-child]:pl-1 has-[>[data-badge-dot]]:pl-1.5 [&_svg]:size-3",
+  md: "h-[calc(var(--qui-text)+0.5rem)] gap-1.5 px-2 text-caption leading-[inherit] has-[>svg:first-child]:pl-1.5 has-[>[data-badge-dot]]:pl-2 [&_svg]:size-3.5",
 } as const;
 
 export type BadgeProps = ComponentProps<"span"> & {
@@ -31,14 +42,16 @@ export type BadgeProps = ComponentProps<"span"> & {
   size?: keyof typeof sizes;
   /** A small dot in the tone's colour before the label. */
   dot?: boolean;
+  /** The tone's own mark before the label, so the status reads without colour. */
+  mark?: boolean;
 };
 
-export function Badge({ tone = "neutral", variant = "soft", size = "md", dot = false, className, children, ...props }: BadgeProps) {
+export function Badge({ tone = "neutral", variant = "soft", size = "md", dot = false, mark = false, className, children, ...props }: BadgeProps) {
   return (
     <span
       data-slot="badge"
       className={cn(
-        "nums inline-flex shrink-0 items-center rounded-[calc(var(--radius-control)-0.125rem)] border leading-none font-medium whitespace-nowrap [&_svg]:shrink-0 [&_svg]:text-(--tone)",
+        "nums inline-flex shrink-0 items-center rounded-inset border font-medium whitespace-nowrap [&_svg]:shrink-0 [&_svg]:text-(--tone)",
         tones[tone],
         variants[variant],
         sizes[size],
@@ -46,7 +59,8 @@ export function Badge({ tone = "neutral", variant = "soft", size = "md", dot = f
       )}
       {...props}
     >
-      {dot && <span data-badge-dot aria-hidden className="size-1.5 shrink-0 rounded-full bg-(--tone)" />}
+      {mark && marks[tone]}
+      {dot && !mark && <span data-badge-dot aria-hidden className="size-1.5 shrink-0 rounded-full bg-(--tone)" />}
       {children}
     </span>
   );

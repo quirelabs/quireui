@@ -210,10 +210,10 @@ export function Funnel({
         {loading ? (
           <>
             <SkeletonText className="w-1/2" />
-            <Skeleton className="rounded-[4px]" style={{ height: THICKNESS }} />
+            <Skeleton className="rounded-mark" style={{ height: THICKNESS }} />
           </>
         ) : (
-          <div className="grid min-h-24 place-items-center text-(length:--qui-text) text-fg-subtle">
+          <div className="grid min-h-24 place-items-center text-body text-fg-subtle">
             {labels.noData}
           </div>
         )}
@@ -416,7 +416,7 @@ export function Funnel({
   const legend = parts?.length ? (
     <div
       data-slot="funnel-legend"
-      className="flex flex-wrap gap-x-4 gap-y-1 text-[calc(var(--qui-text)-0.0625rem)] text-fg-muted"
+      className="flex flex-wrap gap-x-4 gap-y-1 text-small text-fg-muted"
     >
       {parts.map((part, k) => {
         const on = alone === part.key;
@@ -428,14 +428,14 @@ export function Funnel({
             aria-pressed={on}
             onClick={() => setOnly(on ? null : part.key)}
             className={cn(
-              "focus-ring motion-control flex items-center gap-1.5 rounded-sm hover:text-fg",
+              "focus-ring motion-control flex items-center gap-1.5 rounded-mark hover:text-fg",
               on && "text-fg",
               dimmed && "text-fg-subtle",
             )}
           >
             <span
               aria-hidden
-              className="size-2.5 rounded-[2px]"
+              className="size-2.5 rounded-hair"
               style={{
                 background: dimmed ? "var(--qui-border-strong)" : (part.color ?? `var(--qui-chart-${(k % 8) + 1})`),
               }}
@@ -467,7 +467,7 @@ export function Funnel({
   const tooltip = active !== null && (
     <div
       data-slot="funnel-tooltip"
-      className="motion-appear pointer-events-none flex min-w-44 flex-col gap-0.5 rounded-control border border-border bg-surface-raised px-3 py-2 text-xs whitespace-nowrap shadow-float"
+      className="motion-appear pointer-events-none flex min-w-44 flex-col gap-0.5 rounded-control border border-border bg-surface-raised px-3 py-2 text-caption whitespace-nowrap shadow-float"
     >
       <span className="text-fg-muted">{steps[active].label}</span>
       <span className="nums font-semibold text-fg">{full(steps[active].value)}</span>
@@ -501,14 +501,14 @@ export function Funnel({
       <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         {steps.map((step, i) => (
           <div key={step.label} className="flex min-w-0 flex-col">
-            <span className="text-[calc(var(--qui-text)-0.0625rem)] text-fg-muted">{step.label}</span>
+            <span className="text-small text-fg-muted">{step.label}</span>
             <span className="nums text-xl leading-7 font-semibold">{count(step.value)}</span>
-            <span className="nums flex flex-wrap items-center gap-x-2 text-[calc(var(--qui-text)-0.0625rem)] text-fg-subtle">
+            <span className="nums flex flex-wrap items-center gap-x-2 text-small text-fg-subtle">
               {shareText(i)}
               {movement(i)}
             </span>
             {step.detail && (
-              <span className="truncate text-[calc(var(--qui-text)-0.0625rem)] text-fg-muted">{step.detail}</span>
+              <span className="truncate text-small text-fg-muted">{step.detail}</span>
             )}
           </div>
         ))}
@@ -519,7 +519,7 @@ export function Funnel({
           const box = event.currentTarget.getBoundingClientRect();
           setActive(Math.min(n - 1, Math.max(0, Math.floor(((event.clientX - box.left) / box.width) * n))));
         }}
-        className={cn("focus-ring relative rounded-sm", onPick && "cursor-pointer")}
+        className={cn("focus-ring relative rounded-mark", onPick && "cursor-pointer")}
         style={{ height: THICKNESS }}
       >
         {shape(false)}
@@ -537,7 +537,7 @@ export function Funnel({
           </div>
         )}
       </div>
-      <div className="relative h-5 text-xs text-fg-muted">
+      <div className="relative h-5 text-caption text-fg-muted">
         {steps.slice(1).map((step, k) => {
           const i = k + 1;
           return (
@@ -566,8 +566,8 @@ export function Funnel({
         <div className="flex flex-col">
           {steps.map((step) => (
             <div key={step.label} className="flex min-w-0 flex-col justify-center" style={{ height: STEP_LENGTH }}>
-              <span className="line-clamp-2 text-(length:--qui-text) leading-tight font-medium">{step.label}</span>
-              {step.detail && <span className="truncate text-xs text-fg-muted">{step.detail}</span>}
+              <span className="line-clamp-2 text-body leading-tight font-medium">{step.label}</span>
+              {step.detail && <span className="truncate text-caption text-fg-muted">{step.detail}</span>}
             </div>
           ))}
         </div>
@@ -577,7 +577,7 @@ export function Funnel({
             const box = event.currentTarget.getBoundingClientRect();
             setActive(Math.min(n - 1, Math.max(0, Math.floor(((event.clientY - box.top) / box.height) * n))));
           }}
-          className={cn("focus-ring relative rounded-sm", onPick && "cursor-pointer")}
+          className={cn("focus-ring relative rounded-mark", onPick && "cursor-pointer")}
           style={{ height: STEP_LENGTH * n }}
         >
           {shape(true)}
@@ -590,11 +590,11 @@ export function Funnel({
               className="flex flex-col items-end justify-center text-right"
               style={{ height: STEP_LENGTH }}
             >
-              <span className="nums text-(length:--qui-text) font-semibold">{count(step.value)}</span>
-              <span className={cn("nums text-xs text-fg-subtle", i === biggest && "text-fg")}>
+              <span className="nums text-body font-semibold">{count(step.value)}</span>
+              <span className={cn("nums text-caption text-fg-subtle", i === biggest && "text-fg")}>
                 {i === 0 ? labels.start : `${percent(share(i))} · ↓ ${percent(Math.max(0, drops[i]))}`}
               </span>
-              {movement(i) && <span className="text-xs">{movement(i)}</span>}
+              {movement(i) && <span className="text-caption">{movement(i)}</span>}
             </div>
           ))}
         </div>

@@ -590,7 +590,9 @@
       "type": "registry:ui",
       "title": "Badge",
       "description": "Soft status labels that tint from one hue, so a column of them stays calm.",
-      "dependencies": [],
+      "dependencies": [
+        "@phosphor-icons/react"
+      ],
       "registryDependencies": [
         "@quireui/foundation",
         "@quireui/utils"

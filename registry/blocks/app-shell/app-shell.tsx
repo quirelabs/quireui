@@ -90,7 +90,7 @@ function Workspace() {
     <DropdownMenu>
       <DropdownMenuTrigger
         data-sidebar-row
-        className="focus-ring motion-control flex h-(--qui-item-h) w-full items-center gap-2 rounded-control px-[calc((var(--qui-item-h)-1.25rem)/2)] text-left text-(length:--qui-text) font-medium hover:bg-surface-hover"
+        className="focus-ring motion-control flex h-(--qui-item-h) w-full items-center gap-2 rounded-control px-[calc((var(--qui-item-h)-1.25rem)/2)] text-left text-body font-medium hover:bg-surface-hover"
       >
         <Avatar name={label ?? ""} size="xs" shape="square" />
         <span data-sidebar-label className="motion-fade min-w-0 flex-1 truncate">
@@ -122,7 +122,7 @@ function Account({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme) => 
     <DropdownMenu>
       <DropdownMenuTrigger
         data-sidebar-row
-        className="focus-ring motion-control flex h-(--qui-item-h) w-full items-center gap-2 rounded-control px-[calc((var(--qui-item-h)-1.25rem)/2)] text-left text-(length:--qui-text) hover:bg-surface-hover"
+        className="focus-ring motion-control flex h-(--qui-item-h) w-full items-center gap-2 rounded-control px-[calc((var(--qui-item-h)-1.25rem)/2)] text-left text-body hover:bg-surface-hover"
       >
         <Avatar name={user.name} size="xs" />
         <span data-sidebar-label className="motion-fade min-w-0 flex-1 truncate">
@@ -187,7 +187,7 @@ function Notifications({ notices, onRead }: { notices: Notice[]; onRead: () => v
               <p className="min-w-0 flex-1">
                 <span className="font-medium">{notice.who}</span> <span className="text-fg-muted">{notice.what}</span>
               </p>
-              <span className="nums shrink-0 text-xs text-fg-subtle">{notice.when}</span>
+              <span className="nums shrink-0 text-caption text-fg-subtle">{notice.when}</span>
               <span
                 aria-hidden
                 className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", notice.unread ? "bg-primary" : "bg-transparent")}
@@ -219,7 +219,7 @@ function ProjectsPage({ onOpen }: { onOpen: (project: Project) => void }) {
               <button
                 type="button"
                 onClick={() => onOpen(project)}
-                className="focus-ring inline-flex items-center gap-2 rounded-sm font-medium hover:underline"
+                className="focus-ring inline-flex items-center gap-2 rounded-mark font-medium hover:underline"
               >
                 {dot(project.color)}
                 {project.label}
@@ -276,7 +276,7 @@ function Details({ project }: { project: Project }) {
   const people = [...new Set(list.map((task) => task.assignee))];
   const done = list.filter((task) => task.status === "Done").length;
   return (
-    <dl className="grid grid-cols-[5.5rem_1fr] items-center gap-x-3 gap-y-4 text-(length:--qui-text)">
+    <dl className="grid grid-cols-[5.5rem_1fr] items-center gap-x-3 gap-y-4 text-body">
       <dt className="text-fg-muted">Lead</dt>
       <dd className="flex items-center gap-2">
         <Avatar name={project.lead} size="xs" />
@@ -306,7 +306,7 @@ function Details({ project }: { project: Project }) {
 
 function Placeholder({ title }: { title: string }) {
   return (
-    <div className="grid min-h-64 place-items-center rounded-float border border-dashed border-border p-8 text-center text-(length:--qui-text) text-fg-muted">
+    <div className="grid min-h-64 place-items-center rounded-float border border-dashed border-border p-8 text-center text-body text-fg-muted">
       Your {title.toLowerCase()} page goes here.
     </div>
   );
@@ -413,7 +413,7 @@ export function AppShellBlock({ className }: { className?: string }) {
             data-sidebar-row
             aria-label="Search"
             onClick={() => setPalette(true)}
-            className="focus-ring motion-control flex h-(--qui-item-h) w-full items-center gap-2 rounded-control border border-border bg-surface px-[calc((var(--qui-item-h)-1rem)/2-1px)] text-(length:--qui-text) text-fg-muted hover:text-fg [&_svg]:size-4 [&_svg]:shrink-0"
+            className="focus-ring motion-control flex h-(--qui-item-h) w-full items-center gap-2 rounded-control border border-border bg-surface px-[calc((var(--qui-item-h)-1rem)/2-1px)] text-body text-fg-muted hover:text-fg [&_svg]:size-4 [&_svg]:shrink-0"
           >
             <MagnifyingGlassIcon />
             <span data-sidebar-label className="motion-fade flex-1 text-left">
@@ -442,7 +442,7 @@ export function AppShellBlock({ className }: { className?: string }) {
                 type="button"
                 aria-label="New project"
                 onClick={() => setPage("projects")}
-                className="focus-ring rounded-sm hover:text-fg [&_svg]:size-3.5"
+                className="focus-ring rounded-mark hover:text-fg [&_svg]:size-3.5"
               >
                 <PlusIcon />
               </button>

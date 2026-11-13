@@ -60,7 +60,7 @@ export function Table({ variant = "card", className, containerClassName, ...prop
       // The header and footer bring their own inset, as a solid border that also covers the strip.
       viewportClassName="py-1.5 has-[thead]:pt-0 has-[tfoot]:pb-0 overscroll-x-contain overscroll-y-auto scroll-py-[calc(var(--qui-item-h)+1rem)]"
     >
-      <table className={cn("w-full border-separate border-spacing-0 text-(length:--qui-text)", className)} {...props} />
+      <table className={cn("w-full border-separate border-spacing-0 text-body", className)} {...props} />
     </ScrollArea>
   );
 }
@@ -129,7 +129,7 @@ export function TableHead({ align = "start", onSort, sort = false, sticky, class
       data-sticky={sticky || undefined}
       aria-sort={sort || (onSort ? "none" : undefined)}
       className={cn(
-        "sticky top-0 z-[2] h-[calc(var(--qui-item-h)+0.625rem)] px-3 text-left align-middle text-[calc(var(--qui-text)-0.125rem)] font-medium whitespace-nowrap text-fg-muted",
+        "sticky top-0 z-[2] h-[calc(var(--qui-item-h)+0.625rem)] px-3 text-left align-middle text-caption font-medium whitespace-nowrap text-fg-muted",
         solid,
         // No fill: a hairline under the labels keeps the header out of the way.
         "border-t-[0.375rem] before:shadow-[inset_0_-1px_0_var(--qui-border)]",
@@ -147,7 +147,7 @@ export function TableHead({ align = "start", onSort, sort = false, sticky, class
           type="button"
           onClick={onSort}
           className={cn(
-            "group/sort motion-control focus-ring -mx-1.5 inline-flex h-6 items-center align-middle gap-1 rounded-[calc(var(--radius-control)-0.125rem)] px-1.5 hover:bg-surface-hover hover:text-fg",
+            "group/sort motion-control focus-ring -mx-1.5 inline-flex h-6 items-center align-middle gap-1 rounded-inset px-1.5 hover:bg-surface-hover hover:text-fg",
             sort && "text-fg",
           )}
         >
@@ -256,7 +256,7 @@ export function TableCaption({ className, ...props }: ComponentProps<"caption">)
   return (
     <caption
       data-slot="table-caption"
-      className={cn("caption-bottom px-3 pt-3 pb-1.5 text-left text-xs text-fg-muted", className)}
+      className={cn("caption-bottom px-3 pt-3 pb-1.5 text-left text-caption text-fg-muted", className)}
       {...props}
     />
   );

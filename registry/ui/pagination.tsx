@@ -50,7 +50,7 @@ function LoadingLine({ className }: { className?: string }) {
 }
 
 const item =
-  "motion-control focus-ring relative z-[1] inline-flex h-(--qui-control-h) w-(--slot) shrink-0 items-center justify-center rounded-control text-(length:--qui-text) text-fg-muted select-none hover:bg-surface-hover hover:text-fg aria-[current=page]:font-medium aria-[current=page]:text-fg aria-[current=page]:hover:bg-transparent";
+  "motion-control focus-ring relative z-[1] inline-flex h-(--qui-control-h) w-(--slot) shrink-0 items-center justify-center rounded-control text-body text-fg-muted select-none hover:bg-surface-hover hover:text-fg aria-[current=page]:font-medium aria-[current=page]:text-fg aria-[current=page]:hover:bg-transparent";
 const step =
   "motion-control focus-ring inline-flex size-(--qui-control-h) shrink-0 items-center justify-center rounded-control text-fg-muted hover:bg-surface-hover hover:text-fg aria-disabled:pointer-events-none aria-disabled:opacity-40 [&_svg]:size-4";
 
@@ -126,7 +126,7 @@ export function Pagination({
         aria-label="Pagination"
         aria-busy={loading || undefined}
         onKeyDown={onKeyDown}
-        className={cn("inline-flex items-center gap-1 text-(length:--qui-text)", className)}
+        className={cn("inline-flex items-center gap-1 text-body", className)}
         {...props}
       >
         {prev}
@@ -155,7 +155,7 @@ export function Pagination({
       // Every slot is as wide as the longest page number, so nothing moves while paging.
       style={{ "--slot": `max(var(--qui-control-h), calc(${String(count).length}ch + 0.75rem))` } as CSSProperties}
       // One font size for the whole pager, so the slot width (in ch) means the same everywhere.
-      className={cn("nums inline-flex items-center gap-1 text-(length:--qui-text)", className)}
+      className={cn("nums inline-flex items-center gap-1 text-body", className)}
       {...props}
     >
       {prev}
@@ -220,7 +220,7 @@ function PageInput({ page, count, onCommit }: { page: number; count: number; onC
       }}
       // As wide as the largest page number, so typing never resizes it.
       style={{ width: `calc(${String(count).length}ch + 1.25rem)` }}
-      className="nums motion-control h-[calc(var(--qui-control-h)-0.25rem)] rounded-[calc(var(--radius-control)-0.125rem)] border border-border-strong bg-surface text-center text-fg outline-none hover:border-fg-subtle focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
+      className="nums motion-control h-[calc(var(--qui-control-h)-0.25rem)] rounded-inset border border-border-strong bg-surface text-center text-fg outline-none hover:border-fg-subtle focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
     />
   );
 }
@@ -249,7 +249,7 @@ export function PaginationSummary({
     <p
       data-slot="pagination-summary"
       aria-live="polite"
-      className={cn("nums text-(length:--qui-text) text-fg-muted", className)}
+      className={cn("nums text-body text-fg-muted", className)}
       {...props}
     >
       <span className="text-fg">

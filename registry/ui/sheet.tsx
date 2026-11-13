@@ -108,7 +108,7 @@ export function SheetContent({
           {showClose && (
             <Drawer.Close
               aria-label="Close"
-              className="motion-control focus-ring absolute top-3 right-3 grid size-7 place-items-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
+              className="motion-control focus-ring absolute top-3 right-3 grid size-7 place-items-center rounded-inset text-fg-muted hover:bg-surface-hover hover:text-fg"
             >
               <XIcon className="size-4" />
             </Drawer.Close>

@@ -199,7 +199,7 @@ export function Calendar({
               key={first}
               aria-live="polite"
               data-direction={turned.direction}
-              className="motion-page text-[calc(var(--qui-text)-0.0625rem)] font-medium"
+              className="motion-page text-small font-medium"
             >
               {title.format(asDate(first))}
             </p>
@@ -234,7 +234,7 @@ export function Calendar({
                     key={day.long}
                     scope="col"
                     abbr={day.long}
-                    className="h-7 w-9 text-center text-xs font-normal text-fg-subtle"
+                    className="h-7 w-9 text-center text-caption font-normal text-fg-subtle"
                   >
                     {day.short}
                   </th>
@@ -290,7 +290,7 @@ export function Calendar({
                           onPointerEnter={() => onHover?.(date)}
                           onPointerLeave={() => onHover?.(null)}
                           className={cn(
-                            "nums focus-ring relative z-[1] grid size-9 place-items-center rounded-control text-(length:--qui-text) text-fg hover:bg-surface-hover",
+                            "nums focus-ring relative z-[1] grid size-9 place-items-center rounded-control text-body text-fg hover:bg-surface-hover",
                             "disabled:pointer-events-none disabled:text-fg-subtle disabled:opacity-50",
                             // Today is marked with a dot, so it stays legible when it is also chosen.
                             "data-today:after:absolute data-today:after:bottom-1 data-today:after:size-1 data-today:after:rounded-full data-today:after:bg-current data-today:after:content-['']",
@@ -470,7 +470,7 @@ export function DatePicker({
                 <span
                   id={hintId}
                   aria-live="polite"
-                  className={cn("text-xs whitespace-nowrap", hint === "invalid" ? "text-danger" : "text-fg-subtle")}
+                  className={cn("text-caption whitespace-nowrap", hint === "invalid" ? "text-danger" : "text-fg-subtle")}
                 >
                   {hint === "invalid" ? labels.invalid : `→ ${hintFormat.format(asDate(hint))}`}
                 </span>
@@ -518,7 +518,7 @@ export function DatePicker({
             weekStartsOn={startOn}
             labels={labels}
           />
-          {labels.hint && <p className="mt-2 border-t border-border pt-2 text-xs text-fg-subtle">{labels.hint}</p>}
+          {labels.hint && <p className="mt-2 border-t border-border pt-2 text-caption text-fg-subtle">{labels.hint}</p>}
         </PopoverContent>
       </Popover>
       {name && <input type="hidden" name={name} value={current ?? ""} />}

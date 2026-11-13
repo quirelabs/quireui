@@ -217,13 +217,13 @@ function ToastItem({ toast: t }: { toast: BaseToast.Root.ToastObject }) {
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <BaseToast.Title className="text-sm leading-5 font-medium" />
           {t.description && <BaseToast.Description className="text-sm leading-5 text-fg-muted" />}
-          {progress && <p className="nums truncate text-xs leading-4 text-fg-muted">{progress.detail ?? progress.percent}</p>}
+          {progress && <p className="nums truncate text-caption leading-4 text-fg-muted">{progress.detail ?? progress.percent}</p>}
         </div>
         {t.actionProps && <BaseToast.Action render={<Button size="sm" className="-my-0.5" />} />}
         {progress && <ToastProgressBar {...progress} />}
         <BaseToast.Close
           aria-label="Close"
-          className="motion-control focus-ring absolute top-2.5 right-2.5 grid size-5 active:scale-90 place-items-center rounded-sm text-fg-subtle opacity-0 group-hover/toast:opacity-100 hover:bg-surface-hover hover:text-fg focus-visible:opacity-100 pointer-coarse:opacity-100 [&_svg]:size-3.5"
+          className="motion-control focus-ring absolute top-2.5 right-2.5 grid size-5 active:scale-90 place-items-center rounded-mark text-fg-subtle opacity-0 group-hover/toast:opacity-100 hover:bg-surface-hover hover:text-fg focus-visible:opacity-100 pointer-coarse:opacity-100 [&_svg]:size-3.5"
         >
           <XIcon />
         </BaseToast.Close>

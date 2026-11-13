@@ -20,7 +20,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/registry/ui/tooltip";
 const sizes = {
   xs: "[--avatar-size:1.25rem] text-[0.5625rem]",
   sm: "[--avatar-size:1.5rem] text-[0.625rem]",
-  md: "[--avatar-size:2rem] text-xs",
+  md: "[--avatar-size:2rem] text-caption",
   lg: "[--avatar-size:2.5rem] text-sm",
   xl: "[--avatar-size:3.5rem] text-lg",
 } as const;

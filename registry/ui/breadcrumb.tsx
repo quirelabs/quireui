@@ -10,7 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 export function Breadcrumb({ className, children, ...props }: ComponentProps<"nav">) {
   return (
     <nav data-slot="breadcrumb" aria-label="Breadcrumb" className={cn("min-w-0", className)} {...props}>
-      <ol className="flex min-w-0 items-center text-(length:--qui-text) text-fg-muted">{children}</ol>
+      <ol className="flex min-w-0 items-center text-body text-fg-muted">{children}</ol>
     </nav>
   );
 }
@@ -33,7 +33,7 @@ export function BreadcrumbItem({ className, ...props }: ComponentProps<"li">) {
 }
 
 const crumb =
-  "motion-control focus-ring block max-w-[16rem] truncate rounded-[calc(var(--radius-control)-0.125rem)] hover:text-fg";
+  "motion-control focus-ring block max-w-[16rem] truncate rounded-inset hover:text-fg";
 
 /** A level you can go back to. Long names truncate and show in full on hover. */
 export function BreadcrumbLink({ render, className, children, ...props }: useRender.ComponentProps<"a">) {
@@ -94,7 +94,7 @@ export function BreadcrumbCollapsed({
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={`Show ${items.length} more ${items.length === 1 ? "level" : "levels"}`}
-          className="motion-control focus-ring grid h-6 w-7 place-items-center rounded-[calc(var(--radius-control)-0.125rem)] hover:bg-surface-hover hover:text-fg data-[popup-open]:bg-surface-hover data-[popup-open]:text-fg [&_svg]:size-4"
+          className="motion-control focus-ring grid h-6 w-7 place-items-center rounded-inset hover:bg-surface-hover hover:text-fg data-[popup-open]:bg-surface-hover data-[popup-open]:text-fg [&_svg]:size-4"
         >
           <DotsThreeIcon weight="bold" />
         </DropdownMenuTrigger>
@@ -134,7 +134,7 @@ export function BreadcrumbSwitcher({
   return (
     <BreadcrumbItem className={className}>
       <DropdownMenu>
-        <DropdownMenuTrigger className="motion-control focus-ring -mx-1.5 flex h-7 min-w-0 items-center gap-1.5 rounded-[calc(var(--radius-control)-0.125rem)] px-1.5 font-medium text-fg hover:bg-surface-hover data-[popup-open]:bg-surface-hover [&>svg]:size-3.5 [&>svg]:shrink-0 [&>svg]:text-fg-subtle">
+        <DropdownMenuTrigger className="motion-control focus-ring -mx-1.5 flex h-7 min-w-0 items-center gap-1.5 rounded-inset px-1.5 font-medium text-fg hover:bg-surface-hover data-[popup-open]:bg-surface-hover [&>svg]:size-3.5 [&>svg]:shrink-0 [&>svg]:text-fg-subtle">
           {icon}
           <span className="truncate">{label}</span>
           <CaretUpDownIcon />

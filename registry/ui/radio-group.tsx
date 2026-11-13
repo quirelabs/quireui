@@ -43,7 +43,7 @@ export function RadioLabel({
     <label
       data-slot="radio-label"
       className={cn(
-        "flex cursor-default items-start gap-2 text-(length:--qui-text) text-fg has-[[data-disabled]]:cursor-not-allowed has-[[data-disabled]]:opacity-50",
+        "flex cursor-default items-start gap-2 text-body text-fg has-[[data-disabled]]:cursor-not-allowed has-[[data-disabled]]:opacity-50",
         className,
       )}
     >
@@ -54,7 +54,7 @@ export function RadioLabel({
       <span className="flex flex-col leading-[1.5]">
         <span>{children}</span>
         {description && (
-          <span id={descriptionId} className="text-xs text-fg-muted">
+          <span id={descriptionId} className="text-caption text-fg-muted">
             {description}
           </span>
         )}

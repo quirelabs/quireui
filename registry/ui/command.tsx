@@ -83,7 +83,7 @@ export function Command({
           <Autocomplete.List>
             {(group: CommandGroup) => (
               <Autocomplete.Group key={group.heading} items={group.items} className="not-last:mb-1">
-                <Autocomplete.GroupLabel className="px-2 pt-2 pb-1 text-xs font-medium text-fg-subtle">
+                <Autocomplete.GroupLabel className="px-2 pt-2 pb-1 text-caption font-medium text-fg-subtle">
                   {group.heading}
                 </Autocomplete.GroupLabel>
                 <Autocomplete.Collection>
@@ -95,7 +95,7 @@ export function Command({
                         item.onSelect?.();
                         onRun?.(item);
                       }}
-                      className="flex h-(--qui-item-h) cursor-default select-none items-center gap-2 rounded-md px-2 text-(length:--qui-text) outline-none [scroll-margin-block:0.25rem] data-[highlighted]:bg-surface-hover [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-fg-muted"
+                      className="flex h-(--qui-item-h) cursor-default select-none items-center gap-2 rounded-inset px-2 text-body outline-none [scroll-margin-block:0.25rem] data-[highlighted]:bg-surface-hover [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-fg-muted"
                     >
                       {item.icon}
                       <span className="min-w-0 flex-1 truncate">{item.label}</span>
@@ -108,7 +108,7 @@ export function Command({
           </Autocomplete.List>
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-border px-3 py-2 text-xs text-fg-subtle">
+        <div className="flex items-center justify-end gap-3 border-t border-border px-3 py-2 text-caption text-fg-subtle">
           <span className="flex items-center gap-1">
             <Kbd>↵</Kbd> run
           </span>

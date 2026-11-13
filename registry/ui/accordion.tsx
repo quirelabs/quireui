@@ -77,7 +77,7 @@ export function Accordion({
         // Closed panels stay in the page, hidden until found, so find in page reaches them.
         hiddenUntilFound={hiddenUntilFound}
         className={cn(
-          "w-full text-(length:--qui-text) leading-normal text-fg",
+          "w-full text-body leading-normal text-fg",
           variant === "line" ? "border-t border-border" : "rounded-float border border-border bg-surface",
           className,
         )}
@@ -123,7 +123,7 @@ export function AccordionItem({ title, value, id, className, children, ...props 
       className={cn("border-b border-border", contained && "last:border-b-0", className)}
       {...props}
     >
-      <BaseAccordion.Header render={<Heading />} className="m-0 flex text-(length:--qui-text) font-medium">
+      <BaseAccordion.Header render={<Heading />} className="m-0 flex text-body font-medium">
         <BaseAccordion.Trigger
           className={cn(
             // The row follows the density, with room to be a comfortable thing to press.
