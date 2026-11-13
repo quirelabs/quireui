@@ -127,7 +127,7 @@ function marked(label: string, query: string) {
 }
 
 const chipClass =
-  "focus-ring flex h-[calc(var(--qui-control-h)-0.5rem-2px)] max-w-48 min-w-0 shrink-0 items-center gap-1 rounded-[calc(var(--radius-control)-0.25rem)] bg-surface-active pr-0.5 pl-1.5 text-[calc(var(--qui-text)-0.0625rem)] [&_svg]:size-3.5";
+  "focus-ring flex h-[calc(var(--qui-control-h)-0.5rem-2px)] max-w-48 min-w-0 shrink-0 items-center gap-1 rounded-mark bg-surface-active pr-0.5 pl-1.5 text-small [&_svg]:size-3.5";
 
 /**
  * Picks several things from a list you search, like people or labels. Results can load as you
@@ -173,7 +173,9 @@ export function MultiSelect({
 
   // Loading: waits for a pause in typing, cancels what is no longer needed, and caches by query.
   const loadRef = useRef(load);
-  loadRef.current = load;
+  useLayoutEffect(() => {
+    loadRef.current = load;
+  });
   const cache = useRef(new Map<string, MultiSelectOption[]>());
   const [results, setResults] = useState<{
     query: string;
@@ -196,22 +198,24 @@ export function MultiSelect({
     const controller = new AbortController();
     setLoading(true);
     const timer = setTimeout(
-      async () => {
-        try {
-          const items =
-            (await loadRef.current?.(query.trim(), {
-              signal: controller.signal,
-            })) ?? [];
-          if (controller.signal.aborted) return;
-          cache.current.set(key, items);
-          remember(items);
-          setResults({ query: key, items });
-          setFailed(false);
-        } catch {
-          if (!controller.signal.aborted) setFailed(true);
-        } finally {
-          if (!controller.signal.aborted) setLoading(false);
-        }
+      () => {
+        // A promise chain, since React Compiler cannot compile try with finally.
+        Promise.resolve()
+          .then(() => loadRef.current?.(query.trim(), { signal: controller.signal }))
+          .then((found) => {
+            if (controller.signal.aborted) return;
+            const items = found ?? [];
+            cache.current.set(key, items);
+            remember(items);
+            setResults({ query: key, items });
+            setFailed(false);
+          })
+          .catch(() => {
+            if (!controller.signal.aborted) setFailed(true);
+          })
+          .finally(() => {
+            if (!controller.signal.aborted) setLoading(false);
+          });
       },
       key ? 200 : 0,
     );
@@ -249,15 +253,15 @@ export function MultiSelect({
   const create = async (text: string) => {
     if (!onCreate) return;
     setCreating(text);
-    try {
-      const option = await onCreate(text);
-      remember([option]);
-      cache.current.clear();
-      commit([...chosen, option.value]);
-      setQuery("");
-    } finally {
-      setCreating(null);
-    }
+    await Promise.resolve(text)
+      .then(onCreate)
+      .then((option) => {
+        remember([option]);
+        cache.current.clear();
+        commit([...chosen, option.value]);
+        setQuery("");
+      })
+      .finally(() => setCreating(null));
   };
 
   // A pasted list ("ada@x.com, lena@y.com") adds every match at once, and says what it could not find.
@@ -414,7 +418,7 @@ export function MultiSelect({
           }}
           className={cn(
             // Styled like Input. At rest one line; while editing it wraps and lifts over the page.
-            "motion-control absolute inset-x-0 top-0 flex min-h-full w-full cursor-text items-center gap-1 overflow-hidden rounded-control border border-border-strong bg-surface py-1 pr-(--qui-control-px) pl-1 text-(length:--qui-text) text-fg",
+            "motion-control absolute inset-x-0 top-0 flex min-h-full w-full cursor-text items-center gap-1 overflow-hidden rounded-control border border-border-strong bg-surface py-1 pr-(--qui-control-px) pl-1 text-body text-fg",
             "hover:border-fg-subtle data-editing:z-10 data-editing:flex-wrap data-editing:border-ring data-editing:ring-1 data-editing:ring-ring",
             "data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
           )}
@@ -431,7 +435,7 @@ export function MultiSelect({
                 <span className="truncate">{option.label}</span>
                 <Combobox.ChipRemove
                   aria-label={labels.remove(option.label)}
-                  className="motion-control grid size-5 shrink-0 place-items-center rounded-sm text-fg-subtle hover:bg-surface-hover hover:text-fg [&_svg]:size-3"
+                  className="motion-control grid size-5 shrink-0 place-items-center rounded-mark text-fg-subtle hover:bg-surface-hover hover:text-fg [&_svg]:size-3"
                 >
                   <XIcon />
                 </Combobox.ChipRemove>
@@ -439,7 +443,7 @@ export function MultiSelect({
             );
           })}
           {folded > 0 && (
-            <span className="nums flex h-[calc(var(--qui-control-h)-0.5rem-2px)] shrink-0 items-center rounded-[calc(var(--radius-control)-0.25rem)] px-1.5 text-[calc(var(--qui-text)-0.0625rem)] text-fg-muted">
+            <span className="nums flex h-[calc(var(--qui-control-h)-0.5rem-2px)] shrink-0 items-center rounded-mark px-1.5 text-small text-fg-muted">
               {labels.more(folded)}
             </span>
           )}
@@ -461,14 +465,14 @@ export function MultiSelect({
             {chosen.length > 0 && (
               <Combobox.Clear
                 aria-label={labels.clear}
-                className="motion-control focus-ring grid size-5 place-items-center rounded-sm text-fg-subtle hover:bg-surface-hover hover:text-fg [&_svg]:size-3.5"
+                className="motion-control focus-ring grid size-5 place-items-center rounded-mark text-fg-subtle hover:bg-surface-hover hover:text-fg [&_svg]:size-3.5"
               >
                 <XIcon />
               </Combobox.Clear>
             )}
             <Combobox.Trigger
               aria-label={labels.showOptions}
-              className="grid size-5 place-items-center rounded-sm text-fg-subtle outline-none hover:text-fg"
+              className="grid size-5 place-items-center rounded-mark text-fg-subtle outline-none hover:text-fg"
             >
               <CaretUpDownIcon />
             </Combobox.Trigger>
@@ -487,9 +491,9 @@ export function MultiSelect({
               )}
               <Combobox.List className="max-h-[min(var(--available-height),20rem)] scroll-py-1 overflow-y-auto p-1 empty:hidden">
                 {(group: Group) => (
-                  <Combobox.Group key={group.label || "all"} items={group.items}>
+                  <Combobox.Group key={group.items[0]?.create ? "create" : group.label || "all"} items={group.items}>
                     {group.label && (
-                      <Combobox.GroupLabel className="px-2 pt-1.5 pb-1 text-xs font-medium text-fg-subtle">
+                      <Combobox.GroupLabel className="px-2 pt-1.5 pb-1 text-caption font-medium text-fg-subtle">
                         {group.label}
                       </Combobox.GroupLabel>
                     )}
@@ -510,7 +514,7 @@ export function MultiSelect({
                             className={row}
                           >
                             {/* A box that fills when chosen: every row can be toggled. */}
-                            <span className="grid size-4 shrink-0 place-items-center rounded-[4px] border border-border-strong text-primary-fg group-data-[selected]:border-primary group-data-[selected]:bg-primary [&_svg]:size-3">
+                            <span className="grid size-4 shrink-0 place-items-center rounded-mark border border-border-strong text-primary-fg group-data-[selected]:border-primary group-data-[selected]:bg-primary [&_svg]:size-3">
                               <Combobox.ItemIndicator>
                                 <CheckIcon weight="bold" />
                               </Combobox.ItemIndicator>
@@ -521,7 +525,7 @@ export function MultiSelect({
                             <span className="flex min-w-0 flex-1 flex-col">
                               <span className="truncate">{marked(item.label, query)}</span>
                               {item.description && (
-                                <span className="truncate text-xs text-fg-muted">
+                                <span className="truncate text-caption text-fg-muted">
                                   {marked(item.description, query)}
                                 </span>
                               )}
@@ -534,14 +538,14 @@ export function MultiSelect({
                 )}
               </Combobox.List>
               {status && (
-                <Combobox.Status className="flex min-h-9 items-center gap-2 border-t border-border px-3 text-xs text-fg-muted [&_svg]:size-3.5">
+                <Combobox.Status className="flex min-h-9 items-center gap-2 border-t border-border px-3 text-caption text-fg-muted [&_svg]:size-3.5">
                   {loading && <CircleNotchIcon aria-hidden className="animate-spin" />}
                   <span className="flex-1">{status}</span>
                   {failed && !loading && (
                     <button
                       type="button"
                       onClick={() => setAttempt((n) => n + 1)}
-                      className="motion-control focus-ring rounded-sm font-medium text-fg hover:underline"
+                      className="motion-control focus-ring rounded-mark font-medium text-fg hover:underline"
                     >
                       {labels.retry}
                     </button>
@@ -559,4 +563,4 @@ export function MultiSelect({
 
 // No hover transition: the highlight tracks the pointer and the arrow keys 1:1.
 const row =
-  "group relative flex min-h-(--qui-item-h) cursor-default items-center gap-2 rounded-md px-2 py-1 text-(length:--qui-text) outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-hover";
+  "group relative flex min-h-(--qui-item-h) cursor-default items-center gap-2 rounded-inset px-2 py-1 text-body outline-none select-none data-[disabled]:opacity-50 data-[highlighted]:bg-surface-hover";

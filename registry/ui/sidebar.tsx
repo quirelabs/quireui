@@ -361,7 +361,6 @@ export function SidebarProvider({
   };
 
   const latestTogglePanel = useRef(togglePanel);
-  latestTogglePanel.current = togglePanel;
   useEffect(() => {
     if (!panelShortcut) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -376,7 +375,10 @@ export function SidebarProvider({
   }, [panelShortcut]);
 
   const latestToggle = useRef(toggle);
-  latestToggle.current = toggle;
+  useLayoutEffect(() => {
+    latestTogglePanel.current = togglePanel;
+    latestToggle.current = toggle;
+  });
   useEffect(() => {
     if (!shortcut) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -797,7 +799,7 @@ export function SidebarPanelHeader({ className, children, ...props }: ComponentP
       className={cn("flex h-12 shrink-0 items-center gap-2 border-b border-border pr-2 pl-4", className)}
       {...props}
     >
-      <div className="min-w-0 flex-1 truncate text-(length:--qui-text) font-medium">{children}</div>
+      <div className="min-w-0 flex-1 truncate text-body font-medium">{children}</div>
       <Button variant="ghost" size="icon" aria-label={labels.closePanel} onClick={closePanel}>
         <XIcon />
       </Button>
@@ -911,7 +913,7 @@ export function SidebarGroup({
       {label && (
         <div
           data-sidebar-label
-          className="motion-fade flex h-7 items-center justify-between gap-2 px-[calc((var(--qui-item-h)-1rem)/2)] text-[calc(var(--qui-text)-0.0625rem)] text-fg-subtle"
+          className="motion-fade flex h-7 items-center justify-between gap-2 px-[calc((var(--qui-item-h)-1rem)/2)] text-small text-fg-subtle"
         >
           <span id={id} className="truncate">
             {label}
@@ -925,7 +927,7 @@ export function SidebarGroup({
 }
 
 const item = cn(
-  "focus-ring motion-control relative flex h-(--qui-item-h) w-full min-w-0 items-center gap-2 rounded-control px-[calc((var(--qui-item-h)-1rem)/2)] text-left text-(length:--qui-text) text-fg-muted",
+  "focus-ring motion-control relative flex h-(--qui-item-h) w-full min-w-0 items-center gap-2 rounded-control px-[calc((var(--qui-item-h)-1rem)/2)] text-left text-body text-fg-muted",
   "hover:bg-surface-hover hover:text-fg data-active:bg-surface-active data-active:font-medium data-active:text-fg",
   "[&_svg]:size-4 [&_svg]:shrink-0",
 );
@@ -987,7 +989,7 @@ export function SidebarItem({
             <span
               data-slot="sidebar-badge"
               data-sidebar-label
-              className="motion-fade nums shrink-0 text-xs text-fg-muted"
+              className="motion-fade nums shrink-0 text-caption text-fg-muted"
             >
               {badge}
             </span>
@@ -1075,7 +1077,7 @@ export function SidebarItemSkeleton({ className, ...props }: ComponentProps<"li"
       data-slot="sidebar-item-skeleton"
       aria-hidden
       className={cn(
-        "flex h-(--qui-item-h) items-center gap-2 px-[calc((var(--qui-item-h)-1rem)/2)] text-(length:--qui-text)",
+        "flex h-(--qui-item-h) items-center gap-2 px-[calc((var(--qui-item-h)-1rem)/2)] text-body",
         className,
       )}
       {...props}

@@ -3,13 +3,17 @@
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { CheckboxGroup as BaseCheckboxGroup } from "@base-ui/react/checkbox-group";
 import { CheckIcon, MinusIcon } from "@phosphor-icons/react/ssr";
-import { type ComponentProps, createContext, type ReactNode, use, useEffect, useId, useRef, useState } from "react";
+import { type ComponentProps, createContext, type ReactNode, use, useEffect, useId, useState } from "react";
 import { cn } from "@/registry/lib/cn";
 
 type GroupState = {
   value: string[];
   allValues: string[] | undefined;
-  setValue: (next: string[], details: Parameters<NonNullable<BaseCheckboxGroup.Props["onValueChange"]>>[1]) => void;
+  setValue: (
+    next: string[],
+    details: Parameters<NonNullable<BaseCheckboxGroup.Props["onValueChange"]>>[1],
+    ours?: boolean,
+  ) => void;
   disabled: Set<string>;
 };
 const GroupContext = createContext<GroupState | null>(null);
@@ -48,11 +52,11 @@ export function Checkbox({
         const locked = group.value.filter((v) => group.disabled.has(v));
         const enabled = group.allValues.filter((v) => !group.disabled.has(v));
         const allOn = enabled.every((v) => group.value.includes(v));
-        group.setValue(allOn ? locked : [...new Set([...locked, ...enabled])], details);
+        group.setValue(allOn ? locked : [...new Set([...locked, ...enabled])], details, true);
       }}
       className={cn(
         // Half a control's height: 14, 16 or 20px with density, larger on touch.
-        "motion-control focus-ring grid size-[calc(var(--qui-control-h)/2)] shrink-0 cursor-default place-items-center rounded-[4px] border border-border-strong bg-surface text-primary-fg",
+        "motion-control focus-ring grid size-[calc(var(--qui-control-h)/2)] shrink-0 cursor-default place-items-center rounded-mark border border-border-strong bg-surface text-primary-fg",
         "hover:border-fg-subtle data-[checked]:border-primary data-[checked]:bg-primary data-[indeterminate]:border-primary data-[indeterminate]:bg-primary",
         "data-[invalid]:border-danger data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50",
         className,
@@ -87,7 +91,7 @@ export function CheckboxLabel({
     <label
       data-slot="checkbox-label"
       className={cn(
-        "flex cursor-default items-start gap-2 text-(length:--qui-text) text-fg has-[[data-disabled]]:cursor-not-allowed has-[[data-disabled]]:opacity-50",
+        "flex cursor-default items-start gap-2 text-body text-fg has-[[data-disabled]]:cursor-not-allowed has-[[data-disabled]]:opacity-50",
         className,
       )}
     >
@@ -98,7 +102,7 @@ export function CheckboxLabel({
       <span className="flex flex-col leading-[1.5]">
         <span>{children}</span>
         {description && (
-          <span id={descriptionId} className="text-xs text-fg-muted">
+          <span id={descriptionId} className="text-caption text-fg-muted">
             {description}
           </span>
         )}
@@ -118,17 +122,18 @@ export function CheckboxGroup({
 }: ComponentProps<typeof BaseCheckboxGroup>) {
   const [uncontrolled, setUncontrolled] = useState(defaultValue);
   const value = valueProp ?? uncontrolled;
-  const disabled = useRef(new Set<string>()).current;
-  const setValue: GroupState["setValue"] = (next, details) => {
+  const [disabled] = useState(() => new Set<string>());
+  // `ours` is the parent's own change, which cancels Base UI's and so always reads as cancelled.
+  const setValue: GroupState["setValue"] = (next, details, ours = false) => {
     onValueChange?.(next, details);
-    if (!details.isCanceled && valueProp === undefined) setUncontrolled(next);
+    if ((ours || !details.isCanceled) && valueProp === undefined) setUncontrolled(next);
   };
   return (
     <GroupContext value={{ value, allValues, setValue, disabled }}>
       <BaseCheckboxGroup
         data-slot="checkbox-group"
         value={value}
-        onValueChange={setValue}
+        onValueChange={(next, details) => setValue(next, details)}
         allValues={allValues}
         className={cn("flex flex-col gap-2.5", className)}
         {...props}

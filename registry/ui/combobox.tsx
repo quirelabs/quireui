@@ -7,9 +7,9 @@ import { cn } from "@/registry/lib/cn";
 
 // Same heights as Button, Input and Select, so a combobox sits flush in a form row.
 const sizes = {
-  sm: "h-[calc(var(--qui-control-h)-0.25rem)] gap-1.5 px-2.5 text-[calc(var(--qui-text)-0.0625rem)]",
-  md: "h-(--qui-control-h) gap-2 px-(--qui-control-px) text-(length:--qui-text)",
-  lg: "h-[calc(var(--qui-control-h)+0.5rem)] gap-2 px-4 text-(length:--qui-text)",
+  sm: "h-[calc(var(--qui-control-h)-0.25rem)] gap-1.5 px-2.5 text-small",
+  md: "h-(--qui-control-h) gap-2 px-(--qui-control-px) text-body",
+  lg: "h-[calc(var(--qui-control-h)+0.5rem)] gap-2 px-4 text-body",
 } as const;
 
 // Items inset by the field's padding minus the popup's 4px, so result text lines up with what
@@ -20,9 +20,9 @@ const insets = {
   lg: "pl-3",
 } as const;
 const itemText = {
-  sm: "text-[calc(var(--qui-text)-0.0625rem)]",
-  md: "text-(length:--qui-text)",
-  lg: "text-(length:--qui-text)",
+  sm: "text-small",
+  md: "text-body",
+  lg: "text-body",
 } as const;
 
 type Size = keyof typeof sizes;
@@ -84,13 +84,13 @@ export function ComboboxInput({
       />
       <BaseCombobox.Clear
         aria-label="Clear"
-        className="motion-control focus-ring grid size-5 shrink-0 place-items-center rounded-sm text-fg-subtle hover:bg-surface-hover hover:text-fg [&_svg]:size-3.5"
+        className="motion-control focus-ring grid size-5 shrink-0 place-items-center rounded-mark text-fg-subtle hover:bg-surface-hover hover:text-fg [&_svg]:size-3.5"
       >
         <XIcon />
       </BaseCombobox.Clear>
       <BaseCombobox.Trigger
         aria-label="Show all options"
-        className="-mr-1 grid size-5 shrink-0 place-items-center rounded-sm text-fg-subtle outline-none hover:text-fg"
+        className="-mr-1 grid size-5 shrink-0 place-items-center rounded-mark text-fg-subtle outline-none hover:text-fg"
       >
         <CaretUpDownIcon />
       </BaseCombobox.Trigger>
@@ -102,6 +102,8 @@ export function ComboboxInput({
 const labelOf = (value: unknown) =>
   typeof value === "string" ? value : String((value as { label?: unknown })?.label ?? value);
 
+const removeWord = (label: string) => `Remove ${label}`;
+
 /**
  * The field for a `multiple` combobox: a chip for each chosen item, then the input. Backspace in
  * the empty input removes the last chip, and the arrow keys move between chips.
@@ -110,7 +112,7 @@ export function ComboboxChips({
   className,
   placeholder,
   chip = labelOf,
-  removeLabel = (label) => `Remove ${label}`,
+  removeLabel = removeWord,
   ...props
 }: ComponentProps<typeof BaseCombobox.Input> & {
   /** What a chip shows for a chosen item. Defaults to the item, or its `label`. */
@@ -119,9 +121,10 @@ export function ComboboxChips({
   removeLabel?: (label: string) => string;
 }) {
   const size = use(SizeContext);
+  const { setField } = use(ChipsContext);
   return (
     <BaseCombobox.Chips
-      ref={use(ChipsContext).setField}
+      ref={setField}
       data-slot="combobox"
       className={cn(
         field,
@@ -138,12 +141,12 @@ export function ComboboxChips({
               <BaseCombobox.Chip
                 key={labelOf(item)}
                 data-slot="combobox-chip"
-                className="focus-ring flex h-[calc(var(--qui-control-h)-0.5rem-2px)] min-w-0 items-center gap-1 rounded-[calc(var(--radius-control)-0.25rem)] bg-surface-active pr-0.5 pl-2 text-[calc(var(--qui-text)-0.0625rem)]"
+                className="focus-ring flex h-[calc(var(--qui-control-h)-0.5rem-2px)] min-w-0 items-center gap-1 rounded-mark bg-surface-active pr-0.5 pl-2 text-small"
               >
                 <span className="truncate">{chip(item as never)}</span>
                 <BaseCombobox.ChipRemove
                   aria-label={removeLabel(labelOf(item))}
-                  className="motion-control grid size-5 place-items-center rounded-sm text-fg-subtle hover:bg-surface-hover hover:text-fg [&_svg]:size-3"
+                  className="motion-control grid size-5 place-items-center rounded-mark text-fg-subtle hover:bg-surface-hover hover:text-fg [&_svg]:size-3"
                 >
                   <XIcon />
                 </BaseCombobox.ChipRemove>
@@ -215,7 +218,7 @@ export function ComboboxContent({
 
 // No hover transition on items: highlight must track the pointer and arrow keys 1:1.
 const item =
-  "relative flex h-(--qui-item-h) cursor-default select-none items-center gap-2 rounded-md pr-8 outline-none data-[highlighted]:bg-surface-hover data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-fg-muted";
+  "relative flex h-(--qui-item-h) cursor-default select-none items-center gap-2 rounded-inset pr-8 outline-none data-[highlighted]:bg-surface-hover data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-fg-muted";
 
 export function ComboboxItem({ className, children, ...props }: ComponentProps<typeof BaseCombobox.Item>) {
   const size = use(SizeContext);
@@ -233,7 +236,7 @@ export function ComboboxLabel({ className, ...props }: ComponentProps<typeof Bas
   const size = use(SizeContext);
   return (
     <BaseCombobox.GroupLabel
-      className={cn("pt-1.5 pr-2 pb-1 text-xs font-medium text-fg-subtle", insets[size], className)}
+      className={cn("pt-1.5 pr-2 pb-1 text-caption font-medium text-fg-subtle", insets[size], className)}
       {...props}
     />
   );

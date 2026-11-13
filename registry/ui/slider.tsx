@@ -46,15 +46,17 @@ export function Slider({
   label,
   format = plain,
   marks,
-  showValue = label !== undefined,
+  showValue: showValueProp,
   snap = "settle",
   min = 0,
   max = 100,
   step = 1,
-  largeStep = step * 10,
+  largeStep: largeStepProp,
   className,
   ...props
 }: SliderProps) {
+  const showValue = showValueProp ?? label !== undefined;
+  const largeStep = largeStepProp ?? step * 10;
   const settle = snap === "settle";
   const decimals = (String(step).split(".")[1] ?? "").length;
   const toStep = (v: number) =>
@@ -146,7 +148,7 @@ export function Slider({
       {...props}
     >
       {(label || showValue) && (
-        <div className="flex items-baseline justify-between gap-3 text-(length:--qui-text)">
+        <div className="flex items-baseline justify-between gap-3 text-body">
           {label && <BaseSlider.Label className="font-medium">{label}</BaseSlider.Label>}
           {showValue && <span className="nums text-fg-muted">{shown.map(format).join(" – ")}</span>}
         </div>
@@ -191,7 +193,7 @@ export function Slider({
             {!showValue && (
               <span
                 aria-hidden
-                className="nums motion-fade pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-md bg-primary px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-primary-fg opacity-0 group-data-[dragging]/thumb:opacity-100 in-data-[input=keyboard]:group-has-[:focus-visible]/thumb:opacity-100"
+                className="nums motion-fade pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-inset bg-primary px-1.5 py-0.5 text-caption font-medium whitespace-nowrap text-primary-fg opacity-0 group-data-[dragging]/thumb:opacity-100 in-data-[input=keyboard]:group-has-[:focus-visible]/thumb:opacity-100"
               >
                 {format(v)}
               </span>
@@ -200,7 +202,7 @@ export function Slider({
         ))}
       </BaseSlider.Control>
       {marks?.some((mark) => mark.label !== undefined) && (
-        <div aria-hidden className="relative h-4 text-xs text-fg-subtle">
+        <div aria-hidden className="relative h-4 text-caption text-fg-subtle">
           {marks.map((mark, i) => (
             <span
               key={mark.value}

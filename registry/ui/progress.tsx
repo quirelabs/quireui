@@ -42,7 +42,7 @@ function Fill({ fraction, tone, className }: { fraction: number; tone: Tone; cla
 function Header({ label, value }: { label?: ReactNode; value?: ReactNode }) {
   if (!label && !value) return null;
   return (
-    <div className="flex items-baseline justify-between gap-3 text-(length:--qui-text)">
+    <div className="flex items-baseline justify-between gap-3 text-body">
       {label}
       <span className="nums text-fg-muted">{value}</span>
     </div>
@@ -319,7 +319,7 @@ export function Meter({
     goalText || changeText ? (
       <div
         aria-hidden
-        className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[calc(var(--qui-text)-0.0625rem)] text-fg-muted"
+        className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-small text-fg-muted"
       >
         {goalText && <span>{goalText}</span>}
         {changeText}
@@ -358,7 +358,7 @@ export function Meter({
             aria-hidden
             className={cn(
               "nums pointer-events-none absolute inset-0 flex items-center justify-center font-semibold tracking-tight",
-              size === "sm" ? "text-xs" : size === "md" ? "text-sm" : "text-lg",
+              size === "sm" ? "text-caption" : size === "md" ? "text-sm" : "text-lg",
               shape === "gauge" && "pt-1",
               state === "danger" && !tone && "text-danger",
             )}
@@ -377,7 +377,7 @@ export function Meter({
               <span
                 aria-hidden
                 className={cn(
-                  "text-[calc(var(--qui-text)-0.0625rem)]",
+                  "text-small",
                   state === "danger" ? "text-danger" : "text-fg-muted",
                 )}
               >
@@ -472,7 +472,7 @@ export function MeterStack({
   const { ref: arriveRef, arriving } = useArrive<HTMLDivElement>(shape === "ring");
   const shownValue = valueLabel ?? `${Math.round(percentOf(total, max) * 100)}%`;
   const legend = (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[calc(var(--qui-text)-0.0625rem)]">
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-small">
       {parts.map((part, i) => (
         <li
           key={part.label}
@@ -492,7 +492,13 @@ export function MeterStack({
     const px = rings[size ?? "md"];
     // A gap of track between parts, as a share of the way round.
     const gap = parts.length > 1 ? 1.5 / ROUND : 0;
+    const arcs: { from: number; to: number }[] = [];
     let start = 0;
+    for (const [i, part] of parts.entries()) {
+      const from = start;
+      start += (glided[i] ?? part.value) / max;
+      arcs.push({ from, to: Math.max(from, start - gap) });
+    }
     return (
       <BaseMeter.Root
         data-slot="meter-stack"
@@ -516,15 +522,13 @@ export function MeterStack({
               <RingTrack shape="ring" />
             </g>
             {parts.map((part, i) => {
-              const from = start;
-              start += (glided[i] ?? part.value) / max;
               return (
                 // A hover preview for pointers; the legend and the value text carry the same.
                 <g key={part.label} onPointerEnter={() => setActive(i)}>
                   <RingArc
                     shape="ring"
-                    from={from}
-                    to={Math.max(from, start - gap)}
+                    from={arcs[i].from}
+                    to={arcs[i].to}
                     className={cn("motion-lift", strokes[part.tone], active !== null && active !== i && "opacity-35")}
                   />
                 </g>
@@ -535,7 +539,7 @@ export function MeterStack({
             aria-hidden
             className={cn(
               "nums pointer-events-none absolute inset-0 flex items-center justify-center font-semibold tracking-tight",
-              (size ?? "md") === "sm" ? "text-xs" : (size ?? "md") === "md" ? "text-sm" : "text-lg",
+              (size ?? "md") === "sm" ? "text-caption" : (size ?? "md") === "md" ? "text-sm" : "text-lg",
             )}
           >
             {active !== null ? (parts[active].valueLabel ?? parts[active].value) : shownValue}
@@ -549,7 +553,12 @@ export function MeterStack({
     );
   }
 
+  const starts: number[] = [];
   let offset = 0;
+  for (const part of parts) {
+    starts.push(offset);
+    offset += part.value;
+  }
   return (
     <BaseMeter.Root
       data-slot="meter-stack"
@@ -564,14 +573,12 @@ export function MeterStack({
         onPointerLeave={() => setActive(null)}
       >
         {parts.map((part, i) => {
-          const start = offset;
-          offset += part.value;
           return (
             <span
               key={part.label}
               aria-hidden
               onPointerEnter={() => setActive(i)}
-              style={{ left: `${(start / max) * 100}%`, width: `${(part.value / max) * 100}%` }}
+              style={{ left: `${(starts[i] / max) * 100}%`, width: `${(part.value / max) * 100}%` }}
               className={cn(
                 // A hairline of track between parts keeps them apart.
                 "motion-fade absolute inset-y-0 border-r-2 border-(--qui-surface) last:border-r-0",
