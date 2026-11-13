@@ -178,6 +178,8 @@ function rulesFor(options: DateRangeOptions, today: PlainDate | null) {
     spanDisabled = true,
     locale = "en-US",
   } = options;
+  // "This week" starts on the day the calendar shows a week starting.
+  const weekStart = options.weekStartsOn ?? firstDayOfWeek(locale);
   const long = new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
@@ -224,9 +226,10 @@ function rulesFor(options: DateRangeOptions, today: PlainDate | null) {
     allowed,
     withPreset,
     resolve: (value: DateRangeValue | null) =>
-      value && rolling && today ? resolveRange(value, today, presets) : value,
+      value && rolling && today ? resolveRange(value, today, presets, weekStart) : value,
     shown: (value: DateRangeValue | null) => (!value ? "" : rolling && value.preset ? value.preset : format(value)),
-    read: (text: string) => parseRange(text, today ?? todayPlain(), dayFirstIn(locale)),
+    read: (text: string) => parseRange(text, today ?? todayPlain(), dayFirstIn(locale), weekStart),
+    weekStart,
   };
 }
 
@@ -278,7 +281,7 @@ function useRangeField(
       <span
         id={hintId}
         aria-live="polite"
-        className={cn("text-xs whitespace-nowrap", hint === "invalid" ? "text-danger" : "text-fg-subtle")}
+        className={cn("text-caption whitespace-nowrap", hint === "invalid" ? "text-danger" : "text-fg-subtle")}
       >
         {hint === "invalid" ? labels.invalid : `→ ${rules.format(hint, "short")} · ${labels.days(spanDays(hint))}`}
       </span>
@@ -346,7 +349,7 @@ const rove = (event: KeyboardEvent<HTMLElement>) => {
 };
 
 const railItem =
-  "motion-control focus-ring flex h-(--qui-item-h) shrink-0 items-center justify-between gap-2 rounded-control px-2 text-left text-[calc(var(--qui-text)-0.0625rem)] whitespace-nowrap text-fg-muted hover:bg-surface-hover hover:text-fg disabled:pointer-events-none disabled:opacity-50 aria-pressed:font-medium aria-pressed:text-fg [&_svg]:size-3.5";
+  "motion-control focus-ring flex h-(--qui-item-h) shrink-0 items-center justify-between gap-2 rounded-control px-2 text-left text-small whitespace-nowrap text-fg-muted hover:bg-surface-hover hover:text-fg disabled:pointer-events-none disabled:opacity-50 aria-pressed:font-medium aria-pressed:text-fg [&_svg]:size-3.5";
 
 export type DateRangePanelProps = DateRangeOptions & {
   /** The range in force, as `{ from, to }` in "YYYY-MM-DD", or null. */
@@ -475,7 +478,7 @@ export function DateRangePanel({
 
   const choices = rules.presets.flatMap((preset) => {
     const label = typeof preset === "string" ? preset : preset.label;
-    const r = presetRange(preset, today ?? todayPlain());
+    const r = presetRange(preset, today ?? todayPlain(), rules.weekStart);
     return r ? [{ label, range: r }] : [];
   });
   const activePreset = choices.find((choice) =>
@@ -550,7 +553,7 @@ export function DateRangePanel({
                 onKeyDown={rove}
                 className="flex flex-col gap-0.5 border-border max-sm:flex-row max-sm:items-center max-sm:border-l max-sm:pl-2 sm:mt-auto sm:border-t sm:pt-2"
               >
-                <span aria-hidden className="px-2 py-1 text-xs whitespace-nowrap text-fg-subtle max-sm:py-0">
+                <span aria-hidden className="px-2 py-1 text-caption whitespace-nowrap text-fg-subtle max-sm:py-0">
                   {labels.compareWith}
                 </span>
                 {(
@@ -599,7 +602,7 @@ export function DateRangePanel({
       </div>
       {/* What is picked so far, how long it is, and what it is compared with. It wraps rather
           than widen the panel past the calendar. */}
-      <div className="flex min-h-11 [contain:inline-size] flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-3 py-1.5 text-[calc(var(--qui-text)-0.0625rem)]">
+      <div className="flex min-h-11 [contain:inline-size] flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-3 py-1.5 text-small">
         <span aria-live="polite" className="nums flex flex-wrap items-center gap-x-3 text-fg-muted">
           {anchor ? (
             labels.pickEnd
@@ -733,7 +736,7 @@ export function DateRangePicker({
               {field.hint ||
                 // A rolling range names its phrase in the field and its days here.
                 (!field.editing && options.rolling && today && current?.preset && (
-                  <span className="nums text-xs whitespace-nowrap text-fg-subtle">
+                  <span className="nums text-caption whitespace-nowrap text-fg-subtle">
                     {rules.format(current, "short")}
                   </span>
                 ))}

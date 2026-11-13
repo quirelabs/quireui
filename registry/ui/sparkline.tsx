@@ -103,8 +103,9 @@ export function Sparkline({
 
   // Bars are read by their height, so they stand on zero. A line is read by its shape.
   const values = [...points, ...(previous ?? []).slice(0, count), ...(bars ? [0] : [])];
-  let low = Math.min(...values);
-  let high = Math.max(...values);
+  // Reduced, not spread: a very long series spread into Math.min overflows the call stack.
+  let low = values.reduce((a, b) => Math.min(a, b), Number.POSITIVE_INFINITY);
+  let high = values.reduce((a, b) => Math.max(a, b), Number.NEGATIVE_INFINITY);
   // A line zooms in on its range, but never past a fifth of its size, so 10 to 11 does not read as a spike.
   const least = Math.max(Math.abs(low), Math.abs(high)) * MIN_SPAN;
   if (!bars && high - low < least) {

@@ -119,8 +119,15 @@ function niceStep(range: number) {
 }
 
 function axis(values: number[], zero: boolean, fixed: { min?: number; max?: number }) {
-  let min = fixed.min ?? (values.length ? Math.min(...values) : 0);
-  let max = fixed.max ?? (values.length ? Math.max(...values) : 1);
+  // Counted in a loop: spreading a long series into Math.min overflows the call stack.
+  let lowest = Number.POSITIVE_INFINITY;
+  let highest = Number.NEGATIVE_INFINITY;
+  for (const value of values) {
+    if (value < lowest) lowest = value;
+    if (value > highest) highest = value;
+  }
+  let min = fixed.min ?? (values.length ? lowest : 0);
+  let max = fixed.max ?? (values.length ? highest : 1);
   if (zero) {
     if (fixed.min === undefined) min = Math.min(0, min);
     if (fixed.max === undefined) max = Math.max(0, max);
@@ -349,7 +356,7 @@ export function Chart({
   const targetSpans = stackOf(data, shown);
   for (const item of shown) {
     const parts = targetSpans.get(item.key);
-    if (parts) values.push(...parts.flat());
+    if (parts) for (const [from, to] of parts) values.push(from, to);
     else
       for (const row of data)
         for (const value of [numberAt(row, item.key), numberAt(row, item.previous)])
@@ -544,7 +551,7 @@ export function Chart({
       {(legend || tableOn) && (
         <div
           data-slot="chart-legend"
-          className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[calc(var(--qui-text)-0.0625rem)]"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1 text-small"
         >
           {legend &&
             series.map((item) => {
@@ -564,7 +571,7 @@ export function Chart({
                   onFocus={() => !off && setEmphasis(item.key)}
                   onBlur={() => setEmphasis(null)}
                   className={cn(
-                    "focus-ring motion-control flex items-center gap-1.5 rounded-sm text-fg-muted hover:text-fg",
+                    "focus-ring motion-control flex items-center gap-1.5 rounded-mark text-fg-muted hover:text-fg",
                     off && "text-fg-subtle line-through",
                   )}
                 >
@@ -572,7 +579,7 @@ export function Chart({
                     aria-hidden
                     className={cn(
                       "shrink-0",
-                      kindOf(item) === "line" ? "h-0.5 w-3 rounded-full" : "size-2.5 rounded-[2px]",
+                      kindOf(item) === "line" ? "h-0.5 w-3 rounded-full" : "size-2.5 rounded-hair",
                     )}
                     style={{
                       background: off ? "var(--qui-border-strong)" : colorOf(item),
@@ -588,7 +595,7 @@ export function Chart({
                 <button
                   type="button"
                   onClick={download}
-                  className="focus-ring motion-control rounded-sm text-fg-muted hover:text-fg"
+                  className="focus-ring motion-control rounded-mark text-fg-muted hover:text-fg"
                 >
                   {labels.download}
                 </button>
@@ -597,7 +604,7 @@ export function Chart({
                 type="button"
                 aria-pressed={view === "table"}
                 onClick={() => setView(view === "table" ? "chart" : "table")}
-                className="focus-ring motion-control rounded-sm text-fg-muted hover:text-fg aria-pressed:text-fg aria-pressed:underline"
+                className="focus-ring motion-control rounded-mark text-fg-muted hover:text-fg aria-pressed:text-fg aria-pressed:underline"
               >
                 {labels.table}
               </button>
@@ -640,7 +647,7 @@ export function Chart({
           {placed.length > 0 && !empty && (
             <>
               {yAxis && <span />}
-              <div aria-hidden className="relative -mb-1 h-4 text-xs text-fg-muted">
+              <div aria-hidden className="relative -mb-1 h-4 text-caption text-fg-muted">
                 {placed.map((note, n) => {
                   const point = note.from === note.to && !bars;
                   const left = point ? xAt(note.from) : edge(note.from, -1);
@@ -670,7 +677,7 @@ export function Chart({
             <div
               aria-hidden
               data-slot="chart-y-axis"
-              className="nums relative text-xs text-fg-subtle"
+              className="nums relative text-caption text-fg-subtle"
               style={{ height }}
             >
               {/* Sizes the column to its widest label; the labels themselves sit on their gridlines. */}
@@ -744,7 +751,7 @@ export function Chart({
             }}
             onKeyDown={onKeyDown}
             className={cn(
-              "focus-ring relative touch-pan-y rounded-sm",
+              "focus-ring relative touch-pan-y rounded-mark",
               onPick && "cursor-pointer",
               onRangeSelect && "cursor-crosshair select-none",
               // Refetching keeps the last frame, dimmed, so nothing jumps or flashes.
@@ -755,7 +762,7 @@ export function Chart({
             {loading && !count ? (
               <Skeleton className="size-full" />
             ) : empty ? (
-              <div className="grid size-full place-items-center rounded-control border border-dashed border-border text-(length:--qui-text) text-fg-subtle">
+              <div className="grid size-full place-items-center rounded-control border border-dashed border-border text-body text-fg-subtle">
                 {labels.noData}
               </div>
             ) : (
@@ -858,7 +865,7 @@ export function Chart({
                                       className={cn(
                                         "motion-lift absolute inset-x-0",
                                         emphasis && emphasis !== item.key && "opacity-25",
-                                        outer && (below ? "rounded-b-[4px]" : "rounded-t-[4px]"),
+                                        outer && (below ? "rounded-b-mark" : "rounded-t-mark"),
                                       )}
                                       style={{
                                         background: colorOf(item),
@@ -985,7 +992,7 @@ export function Chart({
                       className="pointer-events-none absolute inset-x-0 h-px bg-fg-muted"
                       style={{ top: `${y(item.value)}%` }}
                     >
-                      <span className="absolute right-0 bottom-1 bg-surface px-1 text-xs whitespace-nowrap text-fg-muted">
+                      <span className="absolute right-0 bottom-1 bg-surface px-1 text-caption whitespace-nowrap text-fg-muted">
                         {item.label} {text(item.value)}
                       </span>
                     </div>
@@ -1000,7 +1007,7 @@ export function Chart({
                         height: `${Math.abs(y(item.value) - y(item.to))}%`,
                       }}
                     >
-                      <span className="absolute top-1 right-1 text-xs whitespace-nowrap text-fg-muted">
+                      <span className="absolute top-1 right-1 text-caption whitespace-nowrap text-fg-muted">
                         {item.label}
                       </span>
                     </div>
@@ -1079,7 +1086,7 @@ export function Chart({
                   <div
                     aria-hidden
                     data-slot="chart-tooltip"
-                    className="motion-appear pointer-events-none absolute top-2 z-10 flex min-w-36 flex-col gap-1 rounded-control border border-border bg-surface-raised px-3 py-2 text-xs shadow-float"
+                    className="motion-appear pointer-events-none absolute top-2 z-10 flex min-w-36 flex-col gap-1 rounded-control border border-border bg-surface-raised px-3 py-2 text-caption shadow-float"
                     style={
                       {
                         "--appear-scale": 0.97,
@@ -1108,7 +1115,7 @@ export function Chart({
                                 <span
                                   className={cn(
                                     "shrink-0",
-                                    kindOf(item) === "line" ? "h-0.5 w-3 rounded-full" : "size-2 rounded-[2px]",
+                                    kindOf(item) === "line" ? "h-0.5 w-3 rounded-full" : "size-2 rounded-hair",
                                   )}
                                   style={{ background: colorOf(item) }}
                                 />
@@ -1158,7 +1165,7 @@ export function Chart({
           {xAxis && (
             <>
               {yAxis && <span />}
-              <div aria-hidden data-slot="chart-x-axis" className="relative h-4 text-xs text-fg-subtle">
+              <div aria-hidden data-slot="chart-x-axis" className="relative h-4 text-caption text-fg-subtle">
                 {dates.map((i, n) => (
                   <span
                     key={i}

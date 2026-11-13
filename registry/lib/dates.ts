@@ -211,7 +211,13 @@ export function parseDate(input: string, today: PlainDate, dayFirst: boolean): P
  * Reads a typed range: two dates ("oct 1 - oct 20", "oct 1-20"), or a period by name
  * ("last 7 days", "this month", "last quarter", "q3", "ytd", "october", "2025").
  */
-export function parseRange(input: string, today: PlainDate, dayFirst: boolean): DateRange | null {
+export function parseRange(
+  input: string,
+  today: PlainDate,
+  dayFirst: boolean,
+  /** The day a week starts on, 0 for Sunday, so "this week" matches the calendar beside it. Defaults to Monday. */
+  weekStartsOn = 1,
+): DateRange | null {
   const text = input.trim().toLowerCase().replace(/\s+/g, " ");
   if (!text) return null;
   const { year, month } = parts(today);
@@ -236,12 +242,12 @@ export function parseRange(input: string, today: PlainDate, dayFirst: boolean): 
   const thisQuarter = Math.ceil(month / 3);
   const named: Record<string, () => DateRange> = {
     "this week": () => ({
-      from: startOfWeek(today, 1),
-      to: addDays(startOfWeek(today, 1), 6),
+      from: startOfWeek(today, weekStartsOn),
+      to: addDays(startOfWeek(today, weekStartsOn), 6),
     }),
     "last week": () => ({
-      from: addDays(startOfWeek(today, 1), -7),
-      to: addDays(startOfWeek(today, 1), -1),
+      from: addDays(startOfWeek(today, weekStartsOn), -7),
+      to: addDays(startOfWeek(today, weekStartsOn), -1),
     }),
     "this month": () => ({ from: startOfMonth(today), to: endOfMonth(today) }),
     "last month": () => ({
@@ -279,13 +285,27 @@ export function parseRange(input: string, today: PlainDate, dayFirst: boolean): 
     return { from: first, to: endOfMonth(first) };
   }
 
-  // Two ends, split on a dash, "to" or "..". The second may leave out the month: "oct 1-20".
-  const sides = text.split(/\s*(?:–|—|\.\.| to |\s-\s|-(?=\s*[a-z\d]+$))\s*/);
+  // Two ends. The second may leave out the month: "oct 1-20".
+  const ends = (first: string, second: string): DateRange | null => {
+    const from = parseDate(first, today, dayFirst);
+    let to = parseDate(second, today, dayFirst);
+    if (from && !to && /^\d{1,2}$/.test(second.trim()))
+      to = valid(parts(from).year, parts(from).month, Number(second));
+    return from && to ? (from <= to ? { from, to } : { from: to, to: from }) : null;
+  };
+  // Split on a word or a mark that can only be a separator.
+  const sides = text.split(/\s*(?:–|—|\.\.| to |\s-\s)\s*/);
   if (sides.length === 2) {
-    const from = parseDate(sides[0], today, dayFirst);
-    let to = parseDate(sides[1], today, dayFirst);
-    if (from && !to && /^\d{1,2}$/.test(sides[1])) to = valid(parts(from).year, parts(from).month, Number(sides[1]));
-    if (from && to) return from <= to ? { from, to } : { from: to, to: from };
+    const found = ends(sides[0], sides[1]);
+    if (found) return found;
+  }
+  // A plain hyphen is also what dates are written with, so try each one as the separator and
+  // take the first where both sides read as dates: "10/1-10/20", "oct 1-oct 20".
+  if (sides.length === 1 && parseDate(text, today, dayFirst) === null) {
+    for (let i = text.indexOf("-"); i !== -1; i = text.indexOf("-", i + 1)) {
+      const found = ends(text.slice(0, i), text.slice(i + 1));
+      if (found) return found;
+    }
   }
   // One date on its own is a one-day range.
   const single = parseDate(text, today, dayFirst);

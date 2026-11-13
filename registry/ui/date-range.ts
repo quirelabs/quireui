@@ -35,20 +35,26 @@ const normal = (text: string) => text.trim().toLowerCase().replace(/\s+/g, " ");
 export const rolls = (phrase: string) => ROLLING.test(normal(phrase));
 
 /** The days a preset covers on a given day. */
-export function presetRange(preset: DateRangePreset, today: PlainDate): DateRange | null {
-  return typeof preset === "string" ? parseRange(preset, today, false) : preset.range(today);
+export function presetRange(preset: DateRangePreset, today: PlainDate, weekStartsOn = 1): DateRange | null {
+  return typeof preset === "string" ? parseRange(preset, today, false, weekStartsOn) : preset.range(today);
 }
 
 /**
  * Brings a saved range up to date: a rolling one, like "Last 7 days", moves to the days it covers
  * today. Call it wherever the dates are read, like a server loading a report for a saved view.
  */
-export function resolveRange(value: DateRangeValue, today: PlainDate, presets: DateRangePreset[] = []): DateRangeValue {
+export function resolveRange(
+  value: DateRangeValue,
+  today: PlainDate,
+  presets: DateRangePreset[] = [],
+  /** The day a week starts on, 0 for Sunday, for "This week" and "Last week". Defaults to Monday. */
+  weekStartsOn = 1,
+): DateRangeValue {
   if (!value.preset) return value;
   const custom = presets.find(
     (preset) => typeof preset !== "string" && normal(preset.label) === normal(value.preset ?? ""),
   );
-  const range = presetRange(custom ?? value.preset, today);
+  const range = presetRange(custom ?? value.preset, today, weekStartsOn);
   return range ? { ...value, ...range } : value;
 }
 
